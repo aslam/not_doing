@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/not_doing"
+
+root = ARGV[0] || "."
+abort "usage: not-doing [path/to/rails/app]  (needs a Gemfile.lock)" unless File.exist?(File.join(root, "Gemfile.lock"))
+puts NotDoing.report(root)

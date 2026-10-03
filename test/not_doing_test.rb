@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "tmpdir"
+require_relative "../lib/not_doing"
+
+class NotDoingTest < Minitest::Test
+  LOCKFILE = <<~LOCK
+    GEM
+      remote: https://rubygems.org/
+      specs:
+        railties (5.2.8)
+        request_store (1.5.0)
+        sidekiq (6.0.0)
+        redis (4.0.0)
+        uglifier (4.0.0)
+
+    PLATFORMS
+      ruby
+
+    DEPENDENCIES
+      railties
+      request_store
+      sidekiq
+      uglifier
+  LOCK
+
+  def test_groups_findings_by_when_they_become_available
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "app/models"))
+      File.write(File.join(root, "app/models/a.rb"), "RequestStore.store[:a]\nRequestStore.store[:b]\n")
+      File.write(File.join(root, "app/models/b.rb"), "RequestStore.store[:c]\n")
+
+      _, findings = NotDoing.scan(root)
+      assert_equal %w[request_store sidekiq uglifier], findings.map { |f| f["gem"] }.sort
+      store = findings.find { |f| f["gem"] == "request_store" }
+      assert_equal [3, 2], [store["uses"], store["files"]]
+
+      report = NotDoing.report(root)
+      assert_match(/already does this.*request_store.*After upgrading to Rails 7\.1.*sidekiq.*Better-maintained gem.*uglifier/m, report)
+      refute_match(/redis →/, report) # transitive gems are not the app's choice
+    end
+  end
+
+  def test_rules_are_complete
+    NotDoing::RULES.each do |r|
+      assert r.values_at("gem", "replacement", "effort", "how").all?, r.inspect
+      Regexp.new(r["usage"]) if r["usage"]
+      Gem::Version.new(r["since"]) if r["since"]
+    end
+  end
+end
