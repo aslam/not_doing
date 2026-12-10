@@ -43,7 +43,7 @@ class NotDoingTest < Minitest::Test
       report = NotDoing.report(root)
       assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. Upgrading Rails replaces 1 gem\. 1 more is a trade-off/, report)
       assert_match(/already does this.*request_store.*Dead upstream.*sentry-raven.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
-      assert_match(/uses in 2 files\n    Effort: .*\n    Caveat: .*\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
+      assert_match(/uses in 2 files\n    Effort: .*\n    Caveat: .*\n    Source: .*\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
     end
   end
@@ -108,6 +108,7 @@ class NotDoingTest < Minitest::Test
       report = NotDoing.report(root)
       assert_match(/already replaces 1 gem and 1 hand-rolled pattern here\./, report)
       assert_match(/token set from SecureRandom → has_secure_token \(Rails 5\.0\)\n    You maintain: 1 use in 1 file\n/, report)
+      assert_match(%r{    Source:       https://api\.rubyonrails\.org/v5\.0/classes/ActiveRecord/SecureToken/ClassMethods\.html\n}, report)
     end
   end
 

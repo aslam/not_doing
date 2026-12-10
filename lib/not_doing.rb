@@ -90,7 +90,8 @@ module NotDoing
         ["You maintain", [("the gem" if f["gem"]), ("#{count(f["uses"], "use")} in #{count(f["files"], "file")}" if f["uses"].positive?)].compact.join(" + ")],
         ["Removes", f["removes"]],
         ["Effort", "#{f["effort"]}. #{f["how"]}"],
-        ["Caveat", f["caveat"]]
+        ["Caveat", f["caveat"]],
+        ["Source", f["source"]]
       ].select(&:last)
       md ? markdown_finding(out, f, version, fields) : text_finding(out, f, version, fields)
     end
