@@ -5,22 +5,120 @@
 
 Rails keeps taking on work that apps used to do themselves. Old apps rarely notice, because the code they wrote still works.
 
-`not_doing` reads a Rails app and lists what it still maintains that Rails, or a better-maintained gem, now does for it. For each one it says what replaces it, which Rails version shipped that, how much of your code touches it, the effort to move, and what the replacement doesn't cover.
+`not_doing` reads a Rails app and lists what it still maintains that Rails, or a better-maintained gem, now does for it. For each one it says what replaces it, which Rails version shipped that, where your code touches it, the effort to move, and what the replacement doesn't cover.
+
+It is the other half of [rails-preflight](https://github.com/aslam/rails-preflight): preflight tells you what an upgrade will cost, `not_doing` tells you what you get to stop owning.
+
+## Usage
 
 ```bash
 gem install not_doing
 not-doing /path/to/your/app
-not-doing --format markdown /path/to/your/app > not_doing.md   # every location, to paste into an issue
 ```
 
-The report opens with a one-line summary, then lists findings in this order:
+Run it from the app's root and the path can be left out. It needs the app's `Gemfile.lock`.
 
-- **Rails already does this:** Rails does the same thing on the version you're on. No upgrade needed.
-- **Dead upstream:** the gem is archived or deprecated, so it has to go either way.
-- **After upgrading to Rails X:** what that upgrade lets you stop doing.
-- **Options, your call:** Rails or another gem offers a trade-off (Solid Queue for Sidekiq, say). Whether it fits is up to your team.
+| Option | |
+|---|---|
+| `--format text` | The default. Shows up to 5 locations per finding. |
+| `--format markdown` | Same findings, every location listed. Paste it into an issue or hand it to whoever does the removal. |
+| `--help` | Usage. |
 
-It only reads files and never runs the app. Rules live in `data/rules.yml`.
+```bash
+not-doing --format markdown > not_doing.md
+```
+
+## Sample report
+
+A small example app on Rails 6.1:
+
+```
+not_doing: Rails 6.1.7 at ~/code/shop
+
+Rails 6.1.7 already replaces 1 gem here. 1 gem is dead upstream. An upgrade replaces 1 more gem. 1 more is a trade-off for the team to weigh.
+
+Rails 6.1.7 already does this, no upgrade needed
+  request_store → ActiveSupport::CurrentAttributes (Rails 5.2)
+    You maintain: the gem + 2 uses in 2 files
+    Effort:       S. Define a Current class and swap RequestStore.store[:x] for Current.x.
+    Caveat:       Values reset per request and per job. Check any thread or background use.
+    Where:        app/controllers/application_controller.rb:2
+                  app/models/audit.rb:2
+
+Dead upstream, has to go either way
+  paperclip → Active Storage (Rails 5.2)
+    You maintain: the gem + 2 uses in 1 file
+    Removes:      Paperclip, unmaintained since 2018
+    Effort:       L. Copy attachment rows into active_storage_blobs/attachments, then switch models to has_one_attached.
+    Caveat:       Needs a data migration of every existing attachment. Styles become variants.
+    Where:        app/models/user.rb:3
+                  app/models/user.rb:4
+
+After upgrading to Rails 7.1
+  strip_attributes → normalizes (needs Rails 7.1)
+    You maintain: the gem + 1 use in 1 file
+    Effort:       S. normalizes :field, with: -> { _1.strip }
+    Where:        app/models/user.rb:2
+
+Options, your call
+  sidekiq → Solid Queue, a separate gem, default in new 8.0 apps (needs Rails 7.1)
+    You maintain: the gem + 2 uses in 2 files
+    Removes:      Redis, if nothing else uses it
+    Effort:       L. Move workers to ActiveJob classes on the solid_queue adapter.
+    Caveat:       Sidekiq Pro/Enterprise features (batches, rate limiting) have no direct equivalent. Higher DB load.
+    Where:        app/workers/export_worker.rb:2
+                  app/workers/report_worker.rb:2
+```
+
+## Reading the report
+
+The first line counts what nobody will argue with. Findings follow in this order:
+
+1. **Rails already does this.** Rails does the same thing on the version you're on. Remove the gem, no upgrade needed.
+2. **Dead upstream.** The gem is archived or deprecated by its maintainers, so it has to go either way. The report names what replaces it.
+3. **After upgrading to Rails X.** Rails does the same thing from version X. One group per version, lowest first.
+4. **Options, your call.** Rails or another gem offers a trade-off, such as Solid Queue for Sidekiq or the authentication generator for Devise. The caveat says what you'd give up. Whether it fits is your team's decision, and the tool doesn't try to make it.
+
+Each finding has:
+
+- **You maintain:** the gem, plus how many times your code uses it, in how many files.
+- **Where:** `path:line` of each use.
+- **Removes:** anything that goes with it, such as Redis or a native dependency.
+- **Effort:** S (hours), M (days) or L (weeks), and how to move.
+- **Caveat:** what the replacement doesn't cover.
+
+## How it works
+
+- Reads `Gemfile.lock` for the Rails version and the gems the Gemfile lists directly. Gems pulled in by other gems aren't flagged: they aren't the app's choice.
+- Matches each rule's usage pattern against `.rb`, `.erb`, `.rake`, `.haml` and `.slim` files under `app`, `lib`, `config`, `db`, `spec` and `test`.
+- Never runs the app, never calls the network. Same app, same report.
+
+Counts come from a regex per gem, so they size the work rather than prove every match. Check the locations before you plan around them.
+
+## What it doesn't do
+
+- Remove gems or rewrite code.
+- Decide whether a replacement fits your app. The caveat says what it doesn't cover.
+- Look anything up on rubygems.org. The list of replacements is hand-curated.
+
+## Rules
+
+Rules live in [`data/rules.yml`](data/rules.yml), one per gem:
+
+```yaml
+- gem: request_store
+  kind: drop-in            # drop-in, dead or alternative
+  replacement: ActiveSupport::CurrentAttributes
+  since: "5.2"             # Rails version that ships the replacement; omit for a gem-to-gem successor
+  usage: 'RequestStore'    # regex matched against app source
+  effort: S                # S, M or L
+  how: Define a Current class and swap RequestStore.store[:x] for Current.x.
+  caveat: Values reset per request and per job. Check any thread or background use.
+```
+
+`removes` and `caveat` are optional. Quote any value containing `: `.
+
+A missing gem, or a rule that's wrong for your app, is worth an issue or a pull request.
 
 ## Development
 
@@ -28,3 +126,7 @@ It only reads files and never runs the app. Rules live in `data/rules.yml`.
 bundle install
 ruby -Ilib test/not_doing_test.rb
 ```
+
+## License
+
+MIT
