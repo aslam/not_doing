@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require "open3"
 require "tmpdir"
 require_relative "../lib/not_doing"
 
@@ -161,6 +162,18 @@ class NotDoingTest < Minitest::Test
 
   def test_headline_says_more_only_after_other_counts
     assert_equal "2 are trade-offs for the team to weigh.", NotDoing.headline(nil, [], [], [], [{}, {}])
+  end
+
+  def test_runs_inside_an_app_bundled_with_bundler_1
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile"), "source \"https://rubygems.org\"\n")
+      File.write(File.join(root, "Gemfile.lock"), "#{LOCKFILE}\nBUNDLED WITH\n   1.17.3\n")
+      clean = { "BUNDLE_GEMFILE" => nil, "BUNDLER_VERSION" => nil, "RUBYOPT" => nil } # as if run outside bundle exec
+      out, err, status = Open3.capture3(clean, RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), chdir: root)
+
+      assert status.success?, err
+      assert_match(/Rails 5\.2\.8/, out)
+    end
   end
 
   def test_rules_are_complete
