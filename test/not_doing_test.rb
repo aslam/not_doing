@@ -118,6 +118,7 @@ class NotDoingTest < Minitest::Test
   def test_rules_are_complete
     NotDoing::RULES.each do |r|
       assert r.values_at("replacement", "effort", "how").all?, r.inspect
+      assert_match %r{\Ahttps://\S+\z}, r["source"].to_s, "source: #{r["gem"] || r["name"]}"
       assert r["gem"].nil? ^ r["name"].nil?, "gem or name: #{r.inspect}"
       assert r["usage"], "code rules need usage: #{r["name"]}" if r["name"]
       assert_includes %w[drop-in dead alternative], r["kind"], r["gem"]
