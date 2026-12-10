@@ -75,25 +75,72 @@ class NotDoingTest < Minitest::Test
     end
   end
 
-  CODE_HITS = {
+  # A line each usage regex must match, keyed by gem or name.
+  DELAYED_JOB = ["user.delay.send_welcome_email", "Notifier.delay(run_at: 5.minutes.from_now).signup(user)",
+                 "handle_asynchronously :send_mail", "Delayed::Job.enqueue(job)"].freeze
+  HITS = {
+    "has_secure_token" => ["has_secure_token :auth_token"],
+    "settingslogic" => ["class Settings < Settingslogic", "params[:page_size] ||= Settings.default_page_size"],
+    "database_cleaner" => ["DatabaseCleaner.strategy = :truncation"],
+    "request_store" => ["RequestStore.store[:user] = user"],
+    "paperclip" => ["has_attached_file :avatar", "validates_attachment_content_type :avatar, content_type: /image/"],
+    "delayed_paperclip" => ["process_in_background :avatar"],
+    "carrierwave" => ["mount_uploader :avatar, AvatarUploader", "mount_uploaders :photos, PhotoUploader"],
+    "dotenv-rails" => ['ENV["STRIPE_KEY"]', 'ENV.fetch("REDIS_URL")'],
+    "redis-rails" => ['config.cache_store = :redis_store, ENV["REDIS_URL"]'],
+    "virtus" => ["include Virtus.model"],
+    "active_record_replica" => ["ActiveRecordReplica.read_from_primary { order.reload }"],
+    "ar-octopus" => ["Octopus.using(:shard1) { User.create!(name: name) }", "User.using(:replica).find(id)"],
+    "activerecord-import" => ["Book.import columns, values, validate: false", "User.import(users)", "Tag.import! tags"],
+    "attr_encrypted" => ["attr_encrypted :ssn, key: ENCRYPTION_KEY"],
+    "marginalia" => ["Marginalia::Comment.components = [:controller, :action]"],
+    "strip_attributes" => ["strip_attributes only: :name"],
+    "auto_strip_attributes" => ["auto_strip_attributes :name, squish: true"],
+    "sidekiq" => ["include Sidekiq::Worker", "include Sidekiq::Job", "HardWorker.perform_async(id)", "HardWorker.perform_in(5.minutes, id)"],
+    "sidekiq-unique-jobs" => ["sidekiq_options lock: :until_executed", "sidekiq_options queue: :low, unique: :until_executed"],
+    "delayed_job" => DELAYED_JOB,
+    "delayed_job_active_record" => DELAYED_JOB,
+    "resque" => ["Resque.enqueue(Archive, id)"],
+    "rack-attack" => ['Rack::Attack.throttle("req/ip", limit: 300, period: 5.minutes)'],
+    "devise" => ["devise :database_authenticatable, :recoverable", "before_action :authenticate_user!"],
+    "factory_girl" => ["FactoryGirl.create(:user)"],
+    "factory_girl_rails" => ["FactoryGirl.create(:user)"],
+    "sentry-raven" => ["Raven.capture_exception(e)"],
+    "mimemagic" => ["MimeMagic.by_magic(file)"],
+    "poltergeist" => ["Capybara.javascript_driver = :poltergeist"],
+    "capybara-webkit" => ["Capybara.javascript_driver = :webkit"],
     "before_validation strip or downcase" => ["before_validation { self.email = email.strip.downcase }", "before_validation :strip_whitespace"],
     "token set from SecureRandom" => ["self.token ||= SecureRandom.hex(32)", "self.invitation_token = SecureRandom.urlsafe_base64"],
-    "custom health-check route" => ["get \"health\", to: \"health#show\"", "  get \x27/healthz\x27 => \x27status#ok\x27"]
-  }.freeze
-  CODE_NEAR_MISSES = {
-    "before_validation strip or downcase" => ["before_validation :strip_tags_from_body", "before_validation :set_defaults"],
-    "token set from SecureRandom" => ["token = SecureRandom.hex(32)", "self.secret = SecureRandom.hex"],
-    "custom health-check route" => ["get \"up\" => \"rails/health#show\"", "get \"health_insurance\", to: \"plans#index\""]
+    "custom health-check route" => ['get "health", to: "health#show"', "  get '/healthz' => 'status#ok'"]
   }.freeze
 
-  def test_code_rules_match_hits_and_skip_near_misses
-    code_rules = NotDoing::RULES.select { |r| r["name"] }
-    assert_equal code_rules.map { |r| r["name"] }.sort, CODE_HITS.keys.sort
-    assert_equal CODE_HITS.keys.sort, CODE_NEAR_MISSES.keys.sort
-    code_rules.each do |r|
+  # Lines a broad regex must not match, most of them found in real apps.
+  DELAYED_JOB_MISSES = ["self.delay ||= 0", "r.delay == 2", "$('#flash').delay(3000).fadeOut()"].freeze
+  NEAR_MISSES = {
+    "settingslogic" => ['redirect_to root_path, alert: "Delete your account from Settings.")', "UserSettings.find(id)"],
+    "redis-rails" => ["config.cache_store = :redis_cache_store"],
+    "ar-octopus" => ["def self.using(file, name, content_type)"],
+    "activerecord-import" => ["def self.import(yml)", "errors.import(error, attribute: :name)"],
+    "strip_attributes" => ["auto_strip_attributes :name"],
+    "sidekiq" => ["perform_increment!(key)"],
+    "sidekiq-unique-jobs" => ["sidekiq_options queue: :critical, retry: 3"],
+    "delayed_job" => DELAYED_JOB_MISSES,
+    "delayed_job_active_record" => DELAYED_JOB_MISSES,
+    "before_validation strip or downcase" => ["before_validation :strip_tags_from_body", "before_validation :set_defaults"],
+    "token set from SecureRandom" => ["token = SecureRandom.hex(32)", "self.secret = SecureRandom.hex"],
+    "custom health-check route" => ['get "up" => "rails/health#show"', 'get "health_insurance", to: "plans#index"']
+  }.freeze
+
+  def test_usage_regexes_match_hits_and_skip_near_misses
+    with_usage = NotDoing::RULES.select { |r| r["usage"] }.map { |r| r["gem"] || r["name"] }
+    assert_equal with_usage.sort, HITS.keys.sort, "every usage regex needs a hit"
+    assert_empty NEAR_MISSES.keys - with_usage
+    assert_empty NotDoing::RULES.select { |r| r["name"] }.map { |r| r["name"] } - NEAR_MISSES.keys, "code rules need a near miss"
+    NotDoing::RULES.select { |r| r["usage"] }.each do |r|
+      id = r["gem"] || r["name"]
       re = Regexp.new(r["usage"])
-      CODE_HITS[r["name"]].each { |line| assert_match re, line, r["name"] }
-      CODE_NEAR_MISSES[r["name"]].each { |line| refute_match re, line, r["name"] }
+      HITS[id].each { |line| assert_match re, line, id }
+      NEAR_MISSES.fetch(id, []).each { |line| refute_match re, line, id }
     end
   end
 
