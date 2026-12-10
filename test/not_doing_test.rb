@@ -43,7 +43,7 @@ class NotDoingTest < Minitest::Test
       report = NotDoing.report(root)
       assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. An upgrade replaces 1 more gem\. 1 more is a trade-off/, report)
       assert_match(/already does this.*request_store.*Dead upstream.*uglifier.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
-      assert_match(/uses in 2 files\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
+      assert_match(/uses in 2 files\n    Effort: .*\n    Caveat: .*\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
     end
   end
@@ -55,8 +55,23 @@ class NotDoingTest < Minitest::Test
       File.write(File.join(root, "app/a.rb"), "RequestStore.store\n" * 7)
 
       report = NotDoing.report(root)
-      assert_match(%r{app/a\.rb:5\n {18}\.\.\. and 2 more lines\n}, report)
+      assert_match(%r{app/a\.rb:5\n {18}\.\.\. and 2 more lines \(--format markdown lists all\)\n}, report)
       refute_match(/a\.rb:6/, report)
+    end
+  end
+
+  def test_markdown_lists_every_location
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "app"))
+      File.write(File.join(root, "app/a.rb"), "RequestStore.store\n" * 7)
+
+      md = NotDoing.report(root, format: "markdown")
+      assert_match(/\A# not_doing: Rails 5\.2\.8/, md)
+      assert_match(/## Rails 5\.2\.8 already does this.*### request_store → .*\n\n- \*\*You maintain:\*\* the gem \+ 7 uses in 1 file\n/m, md)
+      assert_match(/## Dead upstream.*## After upgrading to Rails 7\.0.*## Options, your call/m, md)
+      assert_includes md, "- **Where:**\n  - `app/a.rb:1`\n"
+      assert_includes md, "  - `app/a.rb:7`\n"
     end
   end
 

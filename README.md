@@ -10,6 +10,7 @@ Rails keeps taking on work that apps used to do themselves. Old apps rarely noti
 ```bash
 gem install not_doing
 not-doing /path/to/your/app
+not-doing --format markdown /path/to/your/app > not_doing.md   # every location, to paste into an issue
 ```
 
 The report opens with a one-line summary, then lists findings in this order:
