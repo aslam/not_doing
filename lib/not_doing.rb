@@ -19,7 +19,7 @@ module NotDoing
     gems = lockfile.dependencies.keys
     sources = Dir.glob(SOURCES, base: root).sort.map { |f| [f, File.read(File.join(root, f), encoding: "UTF-8").scrub] }
 
-    findings = RULES.select { |r| gems.include?(r["gem"]) }.map do |rule|
+    findings = RULES.select { |r| r["gem"].nil? || gems.include?(r["gem"]) }.map do |rule|
       usage = rule["usage"] && Regexp.new(rule["usage"])
       uses = 0
       locations = []
@@ -33,7 +33,7 @@ module NotDoing
         end
       end if usage
       rule.merge("uses" => uses, "files" => locations.map { |l| l[/.*(?=:)/] }.uniq.size, "locations" => locations)
-    end
+    end.reject { |f| f["gem"].nil? && f["uses"].zero? } # code rules only count where the code is
     [rails, findings]
   end
 
@@ -60,15 +60,20 @@ module NotDoing
     return "Nothing found. This app isn't maintaining anything Rails or a newer gem does for it." if [now, dead, later, options].all?(&:empty?)
 
     lines = []
-    lines << "Rails #{rails} already replaces #{count(now.size, "gem")} here." if now.any?
+    lines << "Rails #{rails} already replaces #{things(now)} here." if now.any?
     lines << "#{count(dead.size, "gem")} #{dead.size == 1 ? "is" : "are"} dead upstream." if dead.any?
-    lines << "An upgrade replaces #{count(later.size, "more gem")}." if later.any?
-    lines << "#{count(options.size, "more")} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
+    lines << "Upgrading Rails replaces #{things(later)}." if later.any?
+    lines << "#{options.size}#{" more" if lines.any?} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
     lines.join(" ")
   end
 
   def count(n, word)
-    "#{n} #{word}#{"s" unless n == 1 || word.end_with?("more")}"
+    "#{n} #{word}#{"s" unless n == 1}"
+  end
+
+  def things(findings)
+    gems, code = findings.partition { |f| f["gem"] }
+    [(count(gems.size, "gem") if gems.any?), (count(code.size, "hand-rolled pattern") if code.any?)].compact.join(" and ")
   end
 
   def needs_upgrade?(finding, rails)
@@ -82,7 +87,7 @@ module NotDoing
     findings.each do |f|
       version = " (#{"needs " if needs_upgrade?(f, rails)}Rails #{f["since"]})" if f["since"]
       fields = [
-        ["You maintain", "the gem#{" + #{count(f["uses"], "use")} in #{count(f["files"], "file")}" if f["uses"].positive?}"],
+        ["You maintain", [("the gem" if f["gem"]), ("#{count(f["uses"], "use")} in #{count(f["files"], "file")}" if f["uses"].positive?)].compact.join(" + ")],
         ["Removes", f["removes"]],
         ["Effort", "#{f["effort"]}. #{f["how"]}"],
         ["Caveat", f["caveat"]]
@@ -93,7 +98,7 @@ module NotDoing
   end
 
   def text_finding(out, f, version, fields)
-    out << "  #{f["gem"]} → #{f["replacement"]}#{version}"
+    out << "  #{f["gem"] || f["name"]} → #{f["replacement"]}#{version}"
     fields.each { |label, value| out << "    #{"#{label}:".ljust(14)}#{value}" }
     f["locations"].first(WHERE_LIMIT).each_with_index { |l, i| out << "    #{(i.zero? ? "Where:" : "").ljust(14)}#{l}" }
     out << "                  ... and #{f["locations"].size - WHERE_LIMIT} more lines (--format markdown lists all)" if f["locations"].size > WHERE_LIMIT
@@ -101,7 +106,7 @@ module NotDoing
 
   # Every location, so the list can go straight into an issue or to whoever does the removal.
   def markdown_finding(out, f, version, fields)
-    out << "### #{f["gem"]} → #{f["replacement"]}#{version}" << ""
+    out << "### #{f["gem"] || f["name"]} → #{f["replacement"]}#{version}" << ""
     fields.each { |label, value| out << "- **#{label}:** #{value}" }
     out << "- **Where:**" if f["locations"].any?
     f["locations"].each { |l| out << "  - `#{l}`" }
