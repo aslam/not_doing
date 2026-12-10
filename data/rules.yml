@@ -1,4 +1,6 @@
 # One rule per gem the app lists in its Gemfile.
+#   kind:    drop-in (Rails does the same thing), dead (archived or deprecated upstream),
+#            alternative (a trade-off, the team decides).
 #   since:   Rails version that ships the replacement. Omit for a gem-to-gem successor.
 #   usage:   regex counted across app source, to size the move.
 #   effort:  S (hours), M (days), L (weeks).
@@ -6,6 +8,7 @@
 # Framework now does it
 
 - gem: has_secure_token
+  kind: drop-in
   replacement: has_secure_token (built in)
   since: "5.0"
   usage: 'has_secure_token'
@@ -13,18 +16,21 @@
   how: Remove the gem. The macro has the same name and behavior.
 
 - gem: quiet_assets
+  kind: drop-in
   replacement: config.assets.quiet
   since: "5.0"
   effort: S
   how: Remove the gem. New apps set config.assets.quiet = true in development.rb.
 
 - gem: rails_12factor
+  kind: drop-in
   replacement: RAILS_LOG_TO_STDOUT and RAILS_SERVE_STATIC_FILES
   since: "5.0"
   effort: S
   how: Remove the gem and set both env vars where you deploy.
 
 - gem: settingslogic
+  kind: alternative
   replacement: Rails.application.config_for
   since: "4.2"
   usage: 'Settingslogic|Settings\.'
@@ -33,6 +39,7 @@
   caveat: config_for returns plain hashes. No source-file reload or nested-object method access.
 
 - gem: database_cleaner
+  kind: alternative
   replacement: transactional tests (system tests share the connection)
   since: "5.1"
   usage: 'DatabaseCleaner'
@@ -41,6 +48,7 @@
   caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes.
 
 - gem: request_store
+  kind: drop-in
   replacement: ActiveSupport::CurrentAttributes
   since: "5.2"
   usage: 'RequestStore'
@@ -49,6 +57,7 @@
   caveat: Values reset per request and per job. Check any thread or background use.
 
 - gem: paperclip
+  kind: dead
   replacement: Active Storage
   since: "5.2"
   usage: 'has_attached_file|validates_attachment'
@@ -58,6 +67,7 @@
   caveat: Needs a data migration of every existing attachment. Styles become variants.
 
 - gem: delayed_paperclip
+  kind: dead
   replacement: Active Storage (analysis runs in a job)
   since: "5.2"
   usage: 'process_in_background'
@@ -65,6 +75,7 @@
   how: Goes away with the Paperclip move.
 
 - gem: carrierwave
+  kind: alternative
   replacement: Active Storage
   since: "5.2"
   usage: 'mount_uploaders?\b'
@@ -73,6 +84,7 @@
   caveat: Needs a data migration of every existing file. Uploader classes become variants and validations.
 
 - gem: dotenv-rails
+  kind: alternative
   replacement: encrypted credentials
   since: "5.2"
   usage: 'ENV\[|ENV\.fetch'
@@ -81,6 +93,7 @@
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
 
 - gem: redis-rails
+  kind: drop-in
   replacement: built-in :redis_cache_store
   since: "5.2"
   usage: ':redis_store'
@@ -88,6 +101,7 @@
   how: Set config.cache_store = :redis_cache_store and drop the gem.
 
 - gem: virtus
+  kind: dead
   replacement: ActiveModel::Attributes
   since: "5.2"
   usage: 'Virtus\.model|include Virtus'
@@ -97,6 +111,7 @@
   caveat: No typed collections or nested models out of the box. Add custom types for those.
 
 - gem: active_record_replica
+  kind: alternative
   replacement: multiple databases with automatic role switching
   since: "6.0"
   usage: 'ActiveRecordReplica'
@@ -104,6 +119,7 @@
   how: 'Declare a replica in database.yml and use connects_to / connected_to(role: :reading).'
 
 - gem: ar-octopus
+  kind: dead
   replacement: multiple databases and horizontal sharding
   since: "6.0"
   usage: 'Octopus\.using|\.using\('
@@ -111,12 +127,14 @@
   how: Declare databases in database.yml and use connects_to / connected_to. Sharding needs 6.1.
 
 - gem: makara
+  kind: alternative
   replacement: multiple databases with automatic role switching
   since: "6.0"
   effort: M
   how: Declare a replica in database.yml and enable the database selector middleware.
 
 - gem: activerecord-import
+  kind: alternative
   replacement: insert_all / upsert_all
   since: "6.0"
   usage: '\.import[ (]'
@@ -125,6 +143,7 @@
   caveat: Neither runs validations or callbacks, and neither imports associations recursively.
 
 - gem: attr_encrypted
+  kind: alternative
   replacement: Active Record encryption (encrypts)
   since: "7.0"
   usage: 'attr_encrypted'
@@ -133,6 +152,7 @@
   caveat: Ciphertext formats differ. Existing data has to be decrypted and re-encrypted.
 
 - gem: marginalia
+  kind: drop-in
   replacement: query log tags
   since: "7.0"
   usage: 'Marginalia'
@@ -140,6 +160,7 @@
   how: Set config.active_record.query_log_tags_enabled = true and list the tags you used.
 
 - gem: strip_attributes
+  kind: drop-in
   replacement: normalizes
   since: "7.1"
   usage: 'strip_attributes'
@@ -147,6 +168,7 @@
   how: 'normalizes :field, with: -> { _1.strip }'
 
 - gem: auto_strip_attributes
+  kind: drop-in
   replacement: normalizes
   since: "7.1"
   usage: 'auto_strip_attributes'
@@ -154,6 +176,7 @@
   how: 'normalizes :field, with: -> { _1.strip }'
 
 - gem: health_check
+  kind: alternative
   replacement: rails/health#show at /up
   since: "7.1"
   effort: S
@@ -161,6 +184,7 @@
   caveat: /up only checks that the app boots. Keep custom checks for DB, Redis or queues.
 
 - gem: okcomputer
+  kind: alternative
   replacement: rails/health#show at /up
   since: "7.1"
   effort: S
@@ -168,6 +192,7 @@
   caveat: /up only checks that the app boots. Keep custom checks for DB, Redis or queues.
 
 - gem: sidekiq
+  kind: alternative
   replacement: Solid Queue (default from 8.0)
   since: "7.1"
   usage: 'Sidekiq::Worker|Sidekiq::Job|perform_async|perform_in'
@@ -177,12 +202,14 @@
   caveat: Sidekiq Pro/Enterprise features (batches, rate limiting) have no direct equivalent. Higher DB load.
 
 - gem: sidekiq-scheduler
+  kind: alternative
   replacement: Solid Queue recurring tasks (config/recurring.yml)
   since: "7.1"
   effort: S
   how: Move the schedule into config/recurring.yml. Goes with the Sidekiq move.
 
 - gem: sidekiq-unique-jobs
+  kind: alternative
   replacement: Solid Queue limits_concurrency
   since: "7.1"
   usage: 'sidekiq_options.*\b(lock|unique): '
@@ -191,6 +218,7 @@
   caveat: Concurrency limits are not the same as uniqueness. Check each lock type.
 
 - gem: delayed_job
+  kind: alternative
   replacement: Solid Queue (default from 8.0)
   since: "7.1"
   usage: '\.delay\b|handle_asynchronously|Delayed::Job'
@@ -198,6 +226,7 @@
   how: Move .delay calls to ActiveJob classes on the solid_queue adapter.
 
 - gem: delayed_job_active_record
+  kind: alternative
   replacement: Solid Queue (default from 8.0)
   since: "7.1"
   usage: '\.delay\b|handle_asynchronously|Delayed::Job'
@@ -205,6 +234,7 @@
   how: Move .delay calls to ActiveJob classes on the solid_queue adapter.
 
 - gem: resque
+  kind: alternative
   replacement: Solid Queue (default from 8.0)
   since: "7.1"
   usage: 'Resque\.enqueue'
@@ -213,6 +243,7 @@
   how: Move jobs to ActiveJob classes on the solid_queue adapter.
 
 - gem: whenever
+  kind: alternative
   replacement: Solid Queue recurring tasks (config/recurring.yml)
   since: "7.1"
   effort: S
@@ -221,6 +252,7 @@
   caveat: Needs Solid Queue running.
 
 - gem: rack-attack
+  kind: alternative
   replacement: rate_limit in controllers
   since: "7.2"
   usage: 'Rack::Attack'
@@ -229,6 +261,7 @@
   caveat: Controller-level throttling only. No safelists, blocklists or request-level rules.
 
 - gem: devise
+  kind: alternative
   replacement: authentication generator (has_secure_password + sessions)
   since: "8.0"
   usage: 'devise[ :(]|authenticate_\w+!'
@@ -239,18 +272,21 @@
 # Better-maintained gem
 
 - gem: factory_girl
+  kind: dead
   replacement: factory_bot
   usage: 'FactoryGirl'
   effort: S
   how: Rename the gem and FactoryGirl constant.
 
 - gem: factory_girl_rails
+  kind: dead
   replacement: factory_bot_rails
   usage: 'FactoryGirl'
   effort: S
   how: Rename the gem and FactoryGirl constant.
 
 - gem: sentry-raven
+  kind: dead
   replacement: sentry-ruby + sentry-rails
   usage: 'Raven\.'
   effort: S
@@ -258,17 +294,20 @@
   how: Swap Raven.configure / Raven.capture_* for Sentry.init / Sentry.capture_*.
 
 - gem: uglifier
+  kind: dead
   replacement: terser
   effort: S
   how: config.assets.js_compressor = :terser. Uglifier can't parse ES6.
 
 - gem: sass
+  kind: dead
   replacement: dartsass-rails
   effort: S
   removes: Ruby Sass, end-of-life since 2019
   how: Remove it. sass-rails or dartsass-rails covers compilation.
 
 - gem: sass-rails
+  kind: dead
   replacement: dartsass-rails
   effort: M
   removes: LibSass (via sassc), deprecated since 2020
@@ -276,30 +315,35 @@
   caveat: Check @import of gem-provided stylesheets and Sprockets directives.
 
 - gem: sassc-rails
+  kind: dead
   replacement: dartsass-rails
   effort: M
   removes: LibSass, deprecated since 2020
   how: Move stylesheets to app/assets/stylesheets built by dartsass-rails.
 
 - gem: mimemagic
+  kind: dead
   replacement: marcel
   usage: 'MimeMagic'
   effort: S
   how: Swap MimeMagic.by_magic for Marcel::MimeType.for.
 
 - gem: therubyracer
+  kind: dead
   replacement: mini_racer, or Node via execjs
   effort: S
   removes: a libv8 build that fails on modern systems
   how: Remove it and let execjs find Node, or switch to mini_racer.
 
 - gem: webpacker
+  kind: dead
   replacement: jsbundling-rails or importmap-rails
   effort: L
   removes: Webpacker, retired in 2022
   how: Move entry points to app/javascript with jsbundling-rails (esbuild) or importmap-rails.
 
 - gem: poltergeist
+  kind: dead
   replacement: cuprite or selenium-webdriver
   usage: ':poltergeist'
   effort: M
@@ -307,6 +351,7 @@
   how: Switch the Capybara driver and fix tests that relied on PhantomJS quirks.
 
 - gem: capybara-webkit
+  kind: dead
   replacement: cuprite or selenium-webdriver
   usage: ':webkit'
   effort: M
@@ -314,6 +359,7 @@
   how: Switch the Capybara driver.
 
 - gem: annotate
+  kind: dead
   replacement: annotaterb
   effort: S
   how: Swap the gem. Annotate is unmaintained.

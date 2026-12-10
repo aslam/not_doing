@@ -46,6 +46,7 @@ class NotDoingTest < Minitest::Test
   def test_rules_are_complete
     NotDoing::RULES.each do |r|
       assert r.values_at("gem", "replacement", "effort", "how").all?, r.inspect
+      assert_includes %w[drop-in dead alternative], r["kind"], r["gem"]
       Regexp.new(r["usage"]) if r["usage"]
       Gem::Version.new(r["since"]) if r["since"]
     end
