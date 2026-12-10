@@ -18,6 +18,15 @@
   effort: S
   how: Remove the gem. The macro has the same name and behavior.
 
+- gem: test_after_commit
+  kind: drop-in
+  replacement: after_commit callbacks run in transactional tests (built in)
+  source: https://github.com/grosser/test_after_commit
+  since: "5.0"
+  usage: 'TestAfterCommit'
+  effort: S
+  how: Remove the gem and any TestAfterCommit setup.
+
 - gem: quiet_assets
   kind: drop-in
   replacement: config.assets.quiet
@@ -54,6 +63,16 @@
   how: Turn on use_transactional_tests / use_transactional_fixtures and delete the cleaner setup.
   caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes.
 
+- gem: database_cleaner-active_record
+  kind: alternative
+  replacement: transactional tests (system tests share the connection)
+  source: https://guides.rubyonrails.org/5_1_release_notes.html#transactional-tests-with-multiple-connections
+  since: "5.1"
+  usage: 'DatabaseCleaner'
+  effort: M
+  how: Turn on use_transactional_tests / use_transactional_fixtures and delete the cleaner setup.
+  caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes.
+
 - gem: request_store
   kind: drop-in
   replacement: ActiveSupport::CurrentAttributes
@@ -64,6 +83,16 @@
   how: Define a Current class and swap RequestStore.store[:x] for Current.x.
   caveat: Values reset per request and per job. Check any thread or background use.
 
+- gem: timecop
+  kind: alternative
+  replacement: travel_to and freeze_time (ActiveSupport::Testing::TimeHelpers)
+  source: https://api.rubyonrails.org/v5.2/classes/ActiveSupport/Testing/TimeHelpers.html
+  since: "5.2"
+  usage: 'Timecop\.'
+  effort: M
+  how: Swap Timecop.freeze for freeze_time and Timecop.travel for travel_to. RSpec needs include ActiveSupport::Testing::TimeHelpers.
+  caveat: travel_to stops the clock where Timecop.travel lets it run, and there is no Timecop.scale.
+
 - gem: paperclip
   kind: dead
   replacement: Active Storage
@@ -73,7 +102,7 @@
   effort: L
   removes: Paperclip, unmaintained since 2018
   how: Copy attachment rows into active_storage_blobs/attachments, then switch models to has_one_attached.
-  caveat: Needs a data migration of every existing attachment. Styles become variants.
+  caveat: Needs a data migration of every existing attachment. Styles become variants. kt-paperclip, a maintained fork, buys time without the migration.
 
 - gem: delayed_paperclip
   kind: dead
@@ -95,6 +124,16 @@
   caveat: Needs a data migration of every existing file. Uploader classes become variants and validations.
 
 - gem: dotenv-rails
+  kind: alternative
+  replacement: encrypted credentials
+  source: https://guides.rubyonrails.org/v5.2/security.html
+  since: "5.2"
+  usage: 'ENV\[|ENV\.fetch'
+  effort: M
+  how: Move secrets into config/credentials and read them with Rails.application.credentials.
+  caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
+
+- gem: dotenv
   kind: alternative
   replacement: encrypted credentials
   source: https://guides.rubyonrails.org/v5.2/security.html
@@ -346,7 +385,7 @@
 
 - gem: sass-rails
   kind: dead
-  replacement: dartsass-rails
+  replacement: dartsass-rails, or dartsass-sprockets to keep Sprockets
   source: https://sass-lang.com/blog/libsass-is-deprecated/
   effort: M
   removes: LibSass (via sassc), deprecated since 2020
@@ -355,7 +394,7 @@
 
 - gem: sassc-rails
   kind: dead
-  replacement: dartsass-rails
+  replacement: dartsass-rails, or dartsass-sprockets to keep Sprockets
   source: https://sass-lang.com/blog/libsass-is-deprecated/
   effort: M
   removes: LibSass, deprecated since 2020
@@ -402,6 +441,22 @@
   effort: M
   removes: a Qt dependency, gem abandoned
   how: Switch the Capybara driver.
+
+- gem: webdrivers
+  kind: dead
+  replacement: selenium-webdriver 4.11+, whose Selenium Manager fetches drivers
+  source: https://github.com/titusfortner/webdrivers
+  usage: 'Webdrivers::'
+  effort: S
+  how: Upgrade selenium-webdriver to 4.11 or later and remove the gem and its Webdrivers settings.
+
+- gem: chromedriver-helper
+  kind: dead
+  replacement: selenium-webdriver 4.11+, whose Selenium Manager fetches drivers
+  source: https://github.com/flavorjones/chromedriver-helper
+  effort: S
+  removes: chromedriver-helper, out of support since 2019
+  how: Upgrade selenium-webdriver to 4.11 or later and remove the gem.
 
 - gem: annotate
   kind: alternative
