@@ -86,6 +86,7 @@ Each finding has:
 - **Removes:** anything that goes with it, such as Redis or a native dependency.
 - **Effort:** S (hours), M (days) or L (weeks), and how to move.
 - **Caveat:** what the replacement doesn't cover.
+- **Source:** where the replacement, or the gem's deprecation, is documented.
 
 ## How it works
 
