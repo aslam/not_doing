@@ -143,4 +143,4 @@ ruby -Ilib test/not_doing_test.rb
 
 ## License
 
-MIT
+[MIT](LICENSE.txt)
