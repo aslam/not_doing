@@ -7,52 +7,104 @@ require "yaml"
 module NotDoing
   VERSION = "0.1.0"
   RULES = YAML.safe_load(File.read(File.expand_path("../data/rules.yml", __dir__)))
+  WHERE_LIMIT = 5 # locations shown per finding in the text report
   SOURCES = "{app,lib,config,db,spec,test}/**/*.{rb,erb,rake,haml,slim}"
 
   module_function
 
-  # Returns [rails_version or nil, findings], each finding a rule hash plus "uses" and "files".
+  # Returns [rails_version or nil, findings], each finding a rule hash plus "uses", "files" and "locations" ("path:line").
   def scan(root)
     lockfile = Bundler::LockfileParser.new(File.read(File.join(root, "Gemfile.lock")))
     rails = lockfile.specs.find { |s| s.name == "railties" }&.version
     gems = lockfile.dependencies.keys
-    sources = Dir.glob(SOURCES, base: root).map { |f| File.read(File.join(root, f), encoding: "UTF-8").scrub }
+    sources = Dir.glob(SOURCES, base: root).sort.map { |f| [f, File.read(File.join(root, f), encoding: "UTF-8").scrub] }
 
     findings = RULES.select { |r| gems.include?(r["gem"]) }.map do |rule|
-      counts = rule["usage"] ? sources.map { |src| src.scan(Regexp.new(rule["usage"])).size } : []
-      rule.merge("uses" => counts.sum, "files" => counts.count(&:positive?))
+      usage = rule["usage"] && Regexp.new(rule["usage"])
+      uses = 0
+      locations = []
+      sources.each do |path, src|
+        src.each_line.with_index(1) do |line, n|
+          hits = line.scan(usage).size
+          next if hits.zero?
+
+          uses += hits
+          locations << "#{path}:#{n}"
+        end
+      end if usage
+      rule.merge("uses" => uses, "files" => locations.map { |l| l[/.*(?=:)/] }.uniq.size, "locations" => locations)
     end
     [rails, findings]
   end
 
-  def report(root)
+  def report(root, format: "text")
+    md = format == "markdown"
     rails, findings = scan(root)
-    framework, successors = findings.partition { |f| f["since"] }
-    now, later = framework.partition { |f| rails && rails >= Gem::Version.new(f["since"]) }
+    by_kind = findings.group_by { |f| f["kind"] }
+    now, later = by_kind.fetch("drop-in", []).partition { |f| !needs_upgrade?(f, rails) }
+    dead = by_kind.fetch("dead", [])
+    options = by_kind.fetch("alternative", [])
 
-    out = ["not_doing: #{rails ? "Rails #{rails}" : "Rails version unknown"} at #{File.expand_path(root)}", ""]
-    section(out, "Rails #{rails} already does this, no upgrade needed", now) if rails
+    out = ["#{"# " if md}not_doing: #{rails ? "Rails #{rails}" : "Rails version unknown"} at #{File.expand_path(root)}", ""]
+    out << headline(rails, now, dead, later, options) << ""
+    section(out, rails, "Rails #{rails} already does this, no upgrade needed", now, md)
+    section(out, rails, "Dead upstream, has to go either way", dead, md)
     later.group_by { |f| f["since"] }.sort_by { |v, _| Gem::Version.new(v) }.each do |version, group|
-      section(out, "After upgrading to Rails #{version}", group)
+      section(out, rails, "After upgrading to Rails #{version}", group, md)
     end
-    section(out, "Better-maintained gem", successors)
-
-    out << (findings.empty? ? "Nothing found. This app isn't maintaining anything Rails or a newer gem does for it." :
-      "#{findings.size} gems you could stop maintaining, #{now.size + successors.size} without a Rails upgrade.")
-    out.join("\n")
+    section(out, rails, "Options, your call", options, md)
+    out.join("\n").rstrip
   end
 
-  def section(out, title, findings)
+  def headline(rails, now, dead, later, options)
+    return "Nothing found. This app isn't maintaining anything Rails or a newer gem does for it." if [now, dead, later, options].all?(&:empty?)
+
+    lines = []
+    lines << "Rails #{rails} already replaces #{count(now.size, "gem")} here." if now.any?
+    lines << "#{count(dead.size, "gem")} #{dead.size == 1 ? "is" : "are"} dead upstream." if dead.any?
+    lines << "An upgrade replaces #{count(later.size, "more gem")}." if later.any?
+    lines << "#{count(options.size, "more")} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
+    lines.join(" ")
+  end
+
+  def count(n, word)
+    "#{n} #{word}#{"s" unless n == 1 || word.end_with?("more")}"
+  end
+
+  def needs_upgrade?(finding, rails)
+    finding["since"] && !(rails && rails >= Gem::Version.new(finding["since"]))
+  end
+
+  def section(out, rails, title, findings, md)
     return if findings.empty?
 
-    out << title
+    out << (md ? "## #{title}\n" : title)
     findings.each do |f|
-      out << "  #{f["gem"]} → #{f["replacement"]}#{" (Rails #{f["since"]})" if f["since"]}"
-      out << "    You maintain: the gem#{" + #{f["uses"]} uses in #{f["files"]} files" if f["uses"].positive?}"
-      out << "    Removes:      #{f["removes"]}" if f["removes"]
-      out << "    Effort:       #{f["effort"]}. #{f["how"]}"
-      out << "    Caveat:       #{f["caveat"]}" if f["caveat"]
+      version = " (#{"needs " if needs_upgrade?(f, rails)}Rails #{f["since"]})" if f["since"]
+      fields = [
+        ["You maintain", "the gem#{" + #{count(f["uses"], "use")} in #{count(f["files"], "file")}" if f["uses"].positive?}"],
+        ["Removes", f["removes"]],
+        ["Effort", "#{f["effort"]}. #{f["how"]}"],
+        ["Caveat", f["caveat"]]
+      ].select(&:last)
+      md ? markdown_finding(out, f, version, fields) : text_finding(out, f, version, fields)
     end
+    out << "" unless md # each markdown finding already ends with a blank line
+  end
+
+  def text_finding(out, f, version, fields)
+    out << "  #{f["gem"]} → #{f["replacement"]}#{version}"
+    fields.each { |label, value| out << "    #{"#{label}:".ljust(14)}#{value}" }
+    f["locations"].first(WHERE_LIMIT).each_with_index { |l, i| out << "    #{(i.zero? ? "Where:" : "").ljust(14)}#{l}" }
+    out << "                  ... and #{f["locations"].size - WHERE_LIMIT} more lines (--format markdown lists all)" if f["locations"].size > WHERE_LIMIT
+  end
+
+  # Every location, so the list can go straight into an issue or to whoever does the removal.
+  def markdown_finding(out, f, version, fields)
+    out << "### #{f["gem"]} → #{f["replacement"]}#{version}" << ""
+    fields.each { |label, value| out << "- **#{label}:** #{value}" }
+    out << "- **Where:**" if f["locations"].any?
+    f["locations"].each { |l| out << "  - `#{l}`" }
     out << ""
   end
 end
