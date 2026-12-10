@@ -90,6 +90,7 @@ Each finding has:
 ## How it works
 
 - Reads `Gemfile.lock` for the Rails version and the gems the Gemfile lists directly. Gems pulled in by other gems aren't flagged: they aren't the app's choice.
+- Also matches a few patterns in the app's own code that Rails now ships, such as a `before_validation` that strips or downcases (`normalizes`).
 - Matches each rule's usage pattern against `.rb`, `.erb`, `.rake`, `.haml` and `.slim` files under `app`, `lib`, `config`, `db`, `spec` and `test`.
 - Never runs the app, never calls the network. Same app, same report.
 
@@ -103,7 +104,7 @@ Counts come from a regex per gem, so they size the work rather than prove every 
 
 ## Rules
 
-Rules live in [`data/rules.yml`](data/rules.yml), one per gem:
+Rules live in [`data/rules.yml`](data/rules.yml), one per gem or per pattern in the app's own code. A gem rule:
 
 ```yaml
 - gem: request_store
@@ -116,7 +117,19 @@ Rules live in [`data/rules.yml`](data/rules.yml), one per gem:
   caveat: Values reset per request and per job. Check any thread or background use.
 ```
 
-`removes` and `caveat` are optional. Quote any value containing `: `.
+A rule for the app's own code has a `name` instead of a `gem`, and shows up only where `usage` matches:
+
+```yaml
+- name: token set from SecureRandom
+  kind: drop-in
+  replacement: has_secure_token
+  since: "5.0"
+  usage: '\bself\.\w*token\s*\|?\|?=\s*SecureRandom\.(?:urlsafe_base64|base58|hex|alphanumeric)'
+  effort: S
+  how: Declare has_secure_token :token on the model and delete the method that set it.
+```
+
+`removes` and `caveat` are optional. Quote any value containing `: `. A code rule needs a test line it matches and a near miss it doesn't, in `CODE_HITS` and `CODE_NEAR_MISSES`.
 
 A missing gem, or a rule that's wrong for your app, is worth an issue or a pull request.
 
