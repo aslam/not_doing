@@ -38,11 +38,25 @@ class NotDoingTest < Minitest::Test
       assert_equal %w[marginalia request_store sidekiq uglifier], findings.map { |f| f["gem"] }.sort
       store = findings.find { |f| f["gem"] == "request_store" }
       assert_equal [3, 2], [store["uses"], store["files"]]
+      assert_equal %w[app/models/a.rb:1 app/models/a.rb:2 app/models/b.rb:1], store["locations"]
 
       report = NotDoing.report(root)
       assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. An upgrade replaces 1 more gem\. 1 more is a trade-off/, report)
       assert_match(/already does this.*request_store.*Dead upstream.*uglifier.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
+      assert_match(/uses in 2 files\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
+    end
+  end
+
+  def test_caps_locations_in_text_report
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "app"))
+      File.write(File.join(root, "app/a.rb"), "RequestStore.store\n" * 7)
+
+      report = NotDoing.report(root)
+      assert_match(%r{app/a\.rb:5\n {18}\.\.\. and 2 more lines\n}, report)
+      refute_match(/a\.rb:6/, report)
     end
   end
 

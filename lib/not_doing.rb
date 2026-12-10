@@ -7,20 +7,32 @@ require "yaml"
 module NotDoing
   VERSION = "0.1.0"
   RULES = YAML.safe_load(File.read(File.expand_path("../data/rules.yml", __dir__)))
+  WHERE_LIMIT = 5 # locations shown per finding in the text report
   SOURCES = "{app,lib,config,db,spec,test}/**/*.{rb,erb,rake,haml,slim}"
 
   module_function
 
-  # Returns [rails_version or nil, findings], each finding a rule hash plus "uses" and "files".
+  # Returns [rails_version or nil, findings], each finding a rule hash plus "uses", "files" and "locations" ("path:line").
   def scan(root)
     lockfile = Bundler::LockfileParser.new(File.read(File.join(root, "Gemfile.lock")))
     rails = lockfile.specs.find { |s| s.name == "railties" }&.version
     gems = lockfile.dependencies.keys
-    sources = Dir.glob(SOURCES, base: root).map { |f| File.read(File.join(root, f), encoding: "UTF-8").scrub }
+    sources = Dir.glob(SOURCES, base: root).sort.map { |f| [f, File.read(File.join(root, f), encoding: "UTF-8").scrub] }
 
     findings = RULES.select { |r| gems.include?(r["gem"]) }.map do |rule|
-      counts = rule["usage"] ? sources.map { |src| src.scan(Regexp.new(rule["usage"])).size } : []
-      rule.merge("uses" => counts.sum, "files" => counts.count(&:positive?))
+      usage = rule["usage"] && Regexp.new(rule["usage"])
+      uses = 0
+      locations = []
+      sources.each do |path, src|
+        src.each_line.with_index(1) do |line, n|
+          hits = line.scan(usage).size
+          next if hits.zero?
+
+          uses += hits
+          locations << "#{path}:#{n}"
+        end
+      end if usage
+      rule.merge("uses" => uses, "files" => locations.map { |l| l[/.*(?=:)/] }.uniq.size, "locations" => locations)
     end
     [rails, findings]
   end
@@ -70,6 +82,8 @@ module NotDoing
       version = " (#{"needs " if needs_upgrade?(f, rails)}Rails #{f["since"]})" if f["since"]
       out << "  #{f["gem"]} → #{f["replacement"]}#{version}"
       out << "    You maintain: the gem#{" + #{f["uses"]} uses in #{f["files"]} files" if f["uses"].positive?}"
+      f["locations"].first(WHERE_LIMIT).each_with_index { |l, i| out << "    #{(i.zero? ? "Where:" : "").ljust(14)}#{l}" }
+      out << "                  ... and #{f["locations"].size - WHERE_LIMIT} more lines" if f["locations"].size > WHERE_LIMIT
       out << "    Removes:      #{f["removes"]}" if f["removes"]
       out << "    Effort:       #{f["effort"]}. #{f["how"]}"
       out << "    Caveat:       #{f["caveat"]}" if f["caveat"]
