@@ -12,11 +12,12 @@ gem install not_doing
 not-doing /path/to/your/app
 ```
 
-Findings come in three groups:
+The report opens with a one-line summary, then lists findings in this order:
 
-- **Rails already does this:** available on the Rails version you're on. No upgrade needed.
+- **Rails already does this:** Rails does the same thing on the version you're on. No upgrade needed.
+- **Dead upstream:** the gem is archived or deprecated, so it has to go either way.
 - **After upgrading to Rails X:** what that upgrade lets you stop doing.
-- **Better-maintained gem:** a successor to a gem that's deprecated or abandoned.
+- **Options, your call:** Rails or another gem offers a trade-off (Solid Queue for Sidekiq, say). Whether it fits is up to your team.
 
 It only reads files and never runs the app. Rules live in `data/rules.yml`.
 

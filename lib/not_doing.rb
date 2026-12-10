@@ -27,27 +27,48 @@ module NotDoing
 
   def report(root)
     rails, findings = scan(root)
-    framework, successors = findings.partition { |f| f["since"] }
-    now, later = framework.partition { |f| rails && rails >= Gem::Version.new(f["since"]) }
+    by_kind = findings.group_by { |f| f["kind"] }
+    now, later = by_kind.fetch("drop-in", []).partition { |f| !needs_upgrade?(f, rails) }
+    dead = by_kind.fetch("dead", [])
+    options = by_kind.fetch("alternative", [])
 
     out = ["not_doing: #{rails ? "Rails #{rails}" : "Rails version unknown"} at #{File.expand_path(root)}", ""]
-    section(out, "Rails #{rails} already does this, no upgrade needed", now) if rails
+    out << headline(rails, now, dead, later, options) << ""
+    section(out, rails, "Rails #{rails} already does this, no upgrade needed", now)
+    section(out, rails, "Dead upstream, has to go either way", dead)
     later.group_by { |f| f["since"] }.sort_by { |v, _| Gem::Version.new(v) }.each do |version, group|
-      section(out, "After upgrading to Rails #{version}", group)
+      section(out, rails, "After upgrading to Rails #{version}", group)
     end
-    section(out, "Better-maintained gem", successors)
-
-    out << (findings.empty? ? "Nothing found. This app isn't maintaining anything Rails or a newer gem does for it." :
-      "#{findings.size} gems you could stop maintaining, #{now.size + successors.size} without a Rails upgrade.")
-    out.join("\n")
+    section(out, rails, "Options, your call", options)
+    out.join("\n").rstrip
   end
 
-  def section(out, title, findings)
+  def headline(rails, now, dead, later, options)
+    return "Nothing found. This app isn't maintaining anything Rails or a newer gem does for it." if [now, dead, later, options].all?(&:empty?)
+
+    lines = []
+    lines << "Rails #{rails} already replaces #{count(now.size, "gem")} here." if now.any?
+    lines << "#{count(dead.size, "gem")} #{dead.size == 1 ? "is" : "are"} dead upstream." if dead.any?
+    lines << "An upgrade replaces #{count(later.size, "more gem")}." if later.any?
+    lines << "#{count(options.size, "more")} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
+    lines.join(" ")
+  end
+
+  def count(n, word)
+    "#{n} #{word}#{"s" unless n == 1 || word.end_with?("more")}"
+  end
+
+  def needs_upgrade?(finding, rails)
+    finding["since"] && !(rails && rails >= Gem::Version.new(finding["since"]))
+  end
+
+  def section(out, rails, title, findings)
     return if findings.empty?
 
     out << title
     findings.each do |f|
-      out << "  #{f["gem"]} → #{f["replacement"]}#{" (Rails #{f["since"]})" if f["since"]}"
+      version = " (#{"needs " if needs_upgrade?(f, rails)}Rails #{f["since"]})" if f["since"]
+      out << "  #{f["gem"]} → #{f["replacement"]}#{version}"
       out << "    You maintain: the gem#{" + #{f["uses"]} uses in #{f["files"]} files" if f["uses"].positive?}"
       out << "    Removes:      #{f["removes"]}" if f["removes"]
       out << "    Effort:       #{f["effort"]}. #{f["how"]}"

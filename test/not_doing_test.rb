@@ -10,6 +10,7 @@ class NotDoingTest < Minitest::Test
       remote: https://rubygems.org/
       specs:
         railties (5.2.8)
+        marginalia (1.0.0)
         request_store (1.5.0)
         sidekiq (6.0.0)
         redis (4.0.0)
@@ -19,6 +20,7 @@ class NotDoingTest < Minitest::Test
       ruby
 
     DEPENDENCIES
+      marginalia
       railties
       request_store
       sidekiq
@@ -33,12 +35,13 @@ class NotDoingTest < Minitest::Test
       File.write(File.join(root, "app/models/b.rb"), "RequestStore.store[:c]\n")
 
       _, findings = NotDoing.scan(root)
-      assert_equal %w[request_store sidekiq uglifier], findings.map { |f| f["gem"] }.sort
+      assert_equal %w[marginalia request_store sidekiq uglifier], findings.map { |f| f["gem"] }.sort
       store = findings.find { |f| f["gem"] == "request_store" }
       assert_equal [3, 2], [store["uses"], store["files"]]
 
       report = NotDoing.report(root)
-      assert_match(/already does this.*request_store.*After upgrading to Rails 7\.1.*sidekiq.*Better-maintained gem.*uglifier/m, report)
+      assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. An upgrade replaces 1 more gem\. 1 more is a trade-off/, report)
+      assert_match(/already does this.*request_store.*Dead upstream.*uglifier.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
     end
   end
