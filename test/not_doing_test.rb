@@ -14,7 +14,7 @@ class NotDoingTest < Minitest::Test
         request_store (1.5.0)
         sidekiq (6.0.0)
         redis (4.0.0)
-        uglifier (4.0.0)
+        sentry-raven (3.1.2)
 
     PLATFORMS
       ruby
@@ -24,7 +24,7 @@ class NotDoingTest < Minitest::Test
       railties
       request_store
       sidekiq
-      uglifier
+      sentry-raven
   LOCK
 
   def test_groups_findings_by_when_they_become_available
@@ -35,14 +35,14 @@ class NotDoingTest < Minitest::Test
       File.write(File.join(root, "app/models/b.rb"), "RequestStore.store[:c]\n")
 
       _, findings = NotDoing.scan(root)
-      assert_equal %w[marginalia request_store sidekiq uglifier], findings.map { |f| f["gem"] }.sort
+      assert_equal %w[marginalia request_store sentry-raven sidekiq], findings.map { |f| f["gem"] }.sort
       store = findings.find { |f| f["gem"] == "request_store" }
       assert_equal [3, 2], [store["uses"], store["files"]]
       assert_equal %w[app/models/a.rb:1 app/models/a.rb:2 app/models/b.rb:1], store["locations"]
 
       report = NotDoing.report(root)
       assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. Upgrading Rails replaces 1 gem\. 1 more is a trade-off/, report)
-      assert_match(/already does this.*request_store.*Dead upstream.*uglifier.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
+      assert_match(/already does this.*request_store.*Dead upstream.*sentry-raven.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
       assert_match(/uses in 2 files\n    Effort: .*\n    Caveat: .*\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
     end

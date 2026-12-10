@@ -120,7 +120,7 @@
   how: 'Declare a replica in database.yml and use connects_to / connected_to(role: :reading).'
 
 - gem: ar-octopus
-  kind: dead
+  kind: alternative
   replacement: multiple databases and horizontal sharding
   since: "6.0"
   usage: 'Octopus\.using|\.using\('
@@ -295,7 +295,7 @@
   how: Swap Raven.configure / Raven.capture_* for Sentry.init / Sentry.capture_*.
 
 - gem: uglifier
-  kind: dead
+  kind: alternative
   replacement: terser
   effort: S
   how: config.assets.js_compressor = :terser. Uglifier can't parse ES6.
@@ -323,7 +323,7 @@
   how: Move stylesheets to app/assets/stylesheets built by dartsass-rails.
 
 - gem: mimemagic
-  kind: dead
+  kind: alternative
   replacement: marcel
   usage: 'MimeMagic'
   effort: S
@@ -360,10 +360,10 @@
   how: Switch the Capybara driver.
 
 - gem: annotate
-  kind: dead
+  kind: alternative
   replacement: annotaterb
   effort: S
-  how: Swap the gem. Annotate is unmaintained.
+  how: Swap the gem for annotaterb, a fork that reads its options from .annotaterb.yml.
 
 # The app's own code
 
