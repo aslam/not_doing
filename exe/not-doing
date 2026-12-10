@@ -1,8 +1,20 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "optparse"
 require_relative "../lib/not_doing"
 
+format = "text"
+parser = OptionParser.new do |o|
+  o.banner = "usage: not-doing [--format text|markdown] [path/to/rails/app]  (needs a Gemfile.lock)"
+  o.on("--format FORMAT", %w[text markdown], "text (default) or markdown, which lists every location") { |f| format = f }
+end
+begin
+  parser.parse!
+rescue OptionParser::ParseError => e
+  abort "#{e.message}\n#{parser}"
+end
+
 root = ARGV[0] || "."
-abort "usage: not-doing [path/to/rails/app]  (needs a Gemfile.lock)" unless File.exist?(File.join(root, "Gemfile.lock"))
-puts NotDoing.report(root)
+abort parser.to_s unless File.exist?(File.join(root, "Gemfile.lock"))
+puts NotDoing.report(root, format: format)
