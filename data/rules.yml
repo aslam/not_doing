@@ -374,7 +374,7 @@
   usage: 'before_validation\b.*(?:\b|_)(?:strip|downcase|squish)(?!_tags)'
   effort: S
   how: 'normalizes :email, with: -> { _1.strip.downcase }, then delete the callback.'
-  caveat: Built for Active Record models, so plain Active Model classes may need to keep the callback. Also applies to finder arguments, and skips nil unless apply_to_nil is set.
+  caveat: Plain Active Model classes get normalizes from Rails 8.1 (ActiveModel::Attributes::Normalization), so keep the callback there before that. Also applies to finder arguments, and skips nil unless apply_to_nil is set.
 
 - name: token set from SecureRandom
   kind: drop-in
