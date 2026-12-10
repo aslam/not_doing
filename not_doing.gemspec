@@ -15,10 +15,10 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 2.7.0"
 
-  spec.files = Dir["lib/**/*", "data/**/*", "exe/*", "README.md"]
+  spec.files = Dir["lib/**/*", "data/**/*", "exe/*", "README.md", "LICENSE.txt"]
   spec.bindir = "exe"
   spec.executables = ["not-doing"]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "bundler"
+  spec.add_dependency "bundler", ">= 2"
 end

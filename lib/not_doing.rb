@@ -1,5 +1,12 @@
 # frozen_string_literal: true
 
+# Run from inside an app, RubyGems would load the Bundler its lockfile was BUNDLED WITH;
+# Bundler 1.x crashes on Ruby 3.2+ (String#untaint is gone).
+begin
+  gem "bundler", ">= 2"
+rescue Gem::LoadError
+  # Older RubyGems allow only the lockfile's Bundler major. Bundler 1.x still works on Ruby < 3.2.
+end
 require "bundler"
 require "yaml"
 
