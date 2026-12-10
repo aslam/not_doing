@@ -168,8 +168,9 @@ class NotDoingTest < Minitest::Test
     Dir.mktmpdir do |root|
       File.write(File.join(root, "Gemfile"), "source \"https://rubygems.org\"\n")
       File.write(File.join(root, "Gemfile.lock"), "#{LOCKFILE}\nBUNDLED WITH\n   1.17.3\n")
-      clean = { "BUNDLE_GEMFILE" => nil, "BUNDLER_VERSION" => nil, "RUBYOPT" => nil } # as if run outside bundle exec
-      out, err, status = Open3.capture3(clean, RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), chdir: root)
+      out, err, status = Bundler.with_unbundled_env do # as if run outside bundle exec
+        Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), chdir: root)
+      end
 
       assert status.success?, err
       assert_match(/Rails 5\.2\.8/, out)
