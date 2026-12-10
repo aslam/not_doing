@@ -63,7 +63,7 @@ module NotDoing
     lines << "Rails #{rails} already replaces #{count(now.size, "gem")} here." if now.any?
     lines << "#{count(dead.size, "gem")} #{dead.size == 1 ? "is" : "are"} dead upstream." if dead.any?
     lines << "An upgrade replaces #{count(later.size, "more gem")}." if later.any?
-    lines << "#{count(options.size, "more")} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
+    lines << "#{options.size}#{" more" if lines.any?} #{options.size == 1 ? "is a trade-off" : "are trade-offs"} for the team to weigh." if options.any?
     lines.join(" ")
   end
 

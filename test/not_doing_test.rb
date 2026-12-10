@@ -75,6 +75,10 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  def test_headline_says_more_only_after_other_counts
+    assert_equal "2 are trade-offs for the team to weigh.", NotDoing.headline(nil, [], [], [], [{}, {}])
+  end
+
   def test_rules_are_complete
     NotDoing::RULES.each do |r|
       assert r.values_at("gem", "replacement", "effort", "how").all?, r.inspect
