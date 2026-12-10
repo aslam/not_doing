@@ -102,7 +102,7 @@
   effort: L
   removes: Paperclip, unmaintained since 2018
   how: Copy attachment rows into active_storage_blobs/attachments, then switch models to has_one_attached.
-  caveat: Needs a data migration of every existing attachment. Styles become variants.
+  caveat: Needs a data migration of every existing attachment. Styles become variants. kt-paperclip, a maintained fork, buys time without the migration.
 
 - gem: delayed_paperclip
   kind: dead
@@ -385,7 +385,7 @@
 
 - gem: sass-rails
   kind: dead
-  replacement: dartsass-rails
+  replacement: dartsass-rails, or dartsass-sprockets to keep Sprockets
   source: https://sass-lang.com/blog/libsass-is-deprecated/
   effort: M
   removes: LibSass (via sassc), deprecated since 2020
@@ -394,7 +394,7 @@
 
 - gem: sassc-rails
   kind: dead
-  replacement: dartsass-rails
+  replacement: dartsass-rails, or dartsass-sprockets to keep Sprockets
   source: https://sass-lang.com/blog/libsass-is-deprecated/
   effort: M
   removes: LibSass, deprecated since 2020
