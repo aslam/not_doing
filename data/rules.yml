@@ -1,4 +1,5 @@
-# One rule per gem the app lists in its Gemfile.
+# One rule per gem the app lists in its Gemfile, or per pattern in the app's own code.
+#   name:    instead of gem, for code the app wrote itself. Reported only where usage matches.
 #   kind:    drop-in (Rails does the same thing), dead (archived or deprecated upstream),
 #            alternative (a trade-off, the team decides).
 #   since:   Rails version that ships the replacement. Omit for a gem-to-gem successor.
@@ -363,3 +364,32 @@
   replacement: annotaterb
   effort: S
   how: Swap the gem. Annotate is unmaintained.
+
+# The app's own code
+
+- name: before_validation strip or downcase
+  kind: drop-in
+  replacement: normalizes
+  since: "7.1"
+  usage: 'before_validation\b.*(?:\b|_)(?:strip|downcase|squish)(?!_tags)'
+  effort: S
+  how: 'normalizes :email, with: -> { _1.strip.downcase }, then delete the callback.'
+  caveat: Built for Active Record models, so plain Active Model classes may need to keep the callback. Also applies to finder arguments, and skips nil unless apply_to_nil is set.
+
+- name: token set from SecureRandom
+  kind: drop-in
+  replacement: has_secure_token
+  since: "5.0"
+  usage: '\bself\.\w*token\s*\|?\|?=\s*SecureRandom\.(?:urlsafe_base64|base58|hex|alphanumeric)'
+  effort: S
+  how: Declare has_secure_token :token on the model and delete the method that set it. regenerate_token comes with it.
+  caveat: New tokens are 24-character base58 (the length option needs 7.1), generated on create. Existing tokens keep working.
+
+- name: custom health-check route
+  kind: alternative
+  replacement: rails/health#show at /up
+  since: "7.1"
+  usage: '^\s*(?:get|match)\s*\(?\s*["'']/?(?:health(?:_?check|z)?|ping|alive)["'']'
+  effort: S
+  how: Route get "up" => "rails/health#show", point the load balancer at /up, and delete the controller.
+  caveat: /up only checks that the app boots. Keep custom checks for DB, Redis or queues.

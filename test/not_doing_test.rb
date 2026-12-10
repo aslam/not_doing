@@ -41,7 +41,7 @@ class NotDoingTest < Minitest::Test
       assert_equal %w[app/models/a.rb:1 app/models/a.rb:2 app/models/b.rb:1], store["locations"]
 
       report = NotDoing.report(root)
-      assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. An upgrade replaces 1 more gem\. 1 more is a trade-off/, report)
+      assert_match(/Rails 5\.2\.8 already replaces 1 gem here\. 1 gem is dead upstream\. Upgrading Rails replaces 1 gem\. 1 more is a trade-off/, report)
       assert_match(/already does this.*request_store.*Dead upstream.*uglifier.*After upgrading to Rails 7\.0.*marginalia.*Options, your call.*sidekiq \S+ Solid Queue.*\(needs Rails 7\.1\)/m, report)
       assert_match(/uses in 2 files\n    Effort: .*\n    Caveat: .*\n    Where:        app\/models\/a\.rb:1\n                  app\/models\/a\.rb:2\n/, report)
       refute_match(/redis →/, report) # transitive gems are not the app's choice
@@ -75,13 +75,51 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  CODE_HITS = {
+    "before_validation strip or downcase" => ["before_validation { self.email = email.strip.downcase }", "before_validation :strip_whitespace"],
+    "token set from SecureRandom" => ["self.token ||= SecureRandom.hex(32)", "self.invitation_token = SecureRandom.urlsafe_base64"],
+    "custom health-check route" => ["get \"health\", to: \"health#show\"", "  get \x27/healthz\x27 => \x27status#ok\x27"]
+  }.freeze
+  CODE_NEAR_MISSES = {
+    "before_validation strip or downcase" => ["before_validation :strip_tags_from_body", "before_validation :set_defaults"],
+    "token set from SecureRandom" => ["token = SecureRandom.hex(32)", "self.secret = SecureRandom.hex"],
+    "custom health-check route" => ["get \"up\" => \"rails/health#show\"", "get \"health_insurance\", to: \"plans#index\""]
+  }.freeze
+
+  def test_code_rules_match_hits_and_skip_near_misses
+    code_rules = NotDoing::RULES.select { |r| r["name"] }
+    assert_equal code_rules.map { |r| r["name"] }.sort, CODE_HITS.keys.sort
+    assert_equal CODE_HITS.keys.sort, CODE_NEAR_MISSES.keys.sort
+    code_rules.each do |r|
+      re = Regexp.new(r["usage"])
+      CODE_HITS[r["name"]].each { |line| assert_match re, line, r["name"] }
+      CODE_NEAR_MISSES[r["name"]].each { |line| refute_match re, line, r["name"] }
+    end
+  end
+
+  def test_code_rules_report_only_where_the_code_is
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "app/models"))
+      File.write(File.join(root, "app/models/invite.rb"), "def set_token\n  self.token = SecureRandom.hex\nend\n")
+
+      _, findings = NotDoing.scan(root)
+      assert_equal ["token set from SecureRandom"], findings.map { |f| f["name"] }.compact
+      report = NotDoing.report(root)
+      assert_match(/already replaces 1 gem and 1 hand-rolled pattern here\./, report)
+      assert_match(/token set from SecureRandom → has_secure_token \(Rails 5\.0\)\n    You maintain: 1 use in 1 file\n/, report)
+    end
+  end
+
   def test_headline_says_more_only_after_other_counts
     assert_equal "2 are trade-offs for the team to weigh.", NotDoing.headline(nil, [], [], [], [{}, {}])
   end
 
   def test_rules_are_complete
     NotDoing::RULES.each do |r|
-      assert r.values_at("gem", "replacement", "effort", "how").all?, r.inspect
+      assert r.values_at("replacement", "effort", "how").all?, r.inspect
+      assert r["gem"].nil? ^ r["name"].nil?, "gem or name: #{r.inspect}"
+      assert r["usage"], "code rules need usage: #{r["name"]}" if r["name"]
       assert_includes %w[drop-in dead alternative], r["kind"], r["gem"]
       Regexp.new(r["usage"]) if r["usage"]
       Gem::Version.new(r["since"]) if r["since"]
