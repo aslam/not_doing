@@ -39,7 +39,7 @@
   replacement: Rails.application.config_for
   source: https://api.rubyonrails.org/v4.2/classes/Rails/Application.html
   since: "4.2"
-  usage: 'Settingslogic|Settings\.'
+  usage: 'Settingslogic|\bSettings\.\w'
   effort: M
   how: Load each YAML file with config_for and read values from Rails.configuration.x.
   caveat: config_for returns plain hashes. No source-file reload or nested-object method access.
@@ -138,7 +138,7 @@
   replacement: multiple databases and horizontal sharding
   source: https://github.com/thiagopradi/octopus
   since: "6.0"
-  usage: 'Octopus\.using|\.using\('
+  usage: '\b[A-Z]\w*\.using\('
   effort: L
   how: Declare databases in database.yml and use connects_to / connected_to. Sharding needs 6.1.
 
@@ -155,10 +155,10 @@
   replacement: insert_all / upsert_all
   source: https://api.rubyonrails.org/v6.0/classes/ActiveRecord/Persistence/ClassMethods.html#method-i-insert_all
   since: "6.0"
-  usage: '\.import[ (]'
+  usage: '\b[A-Z]\w*\.import[ (!]'
   effort: M
   how: Replace Model.import(rows) with Model.insert_all(rows) or upsert_all.
-  caveat: Neither runs validations or callbacks, and neither imports associations recursively.
+  caveat: Neither runs validations or callbacks, and neither imports associations recursively. Uses counts any class method named import.
 
 - gem: attr_encrypted
   kind: alternative
@@ -184,7 +184,7 @@
   replacement: normalizes
   source: https://api.rubyonrails.org/v7.1/classes/ActiveRecord/Normalization/ClassMethods.html
   since: "7.1"
-  usage: 'strip_attributes'
+  usage: '\bstrip_attributes'
   effort: S
   how: 'normalizes :field, with: -> { _1.strip }'
 
@@ -220,7 +220,7 @@
   replacement: Solid Queue, a separate gem, default in new 8.0 apps
   source: https://github.com/rails/solid_queue
   since: "7.1"
-  usage: 'Sidekiq::Worker|Sidekiq::Job|perform_async|perform_in'
+  usage: 'Sidekiq::Worker|Sidekiq::Job|perform_async|perform_in\b'
   effort: L
   removes: Redis, if nothing else uses it
   how: Move workers to ActiveJob classes on the solid_queue adapter.
@@ -249,7 +249,7 @@
   replacement: Solid Queue, a separate gem, default in new 8.0 apps
   source: https://github.com/rails/solid_queue
   since: "7.1"
-  usage: '\.delay\b|handle_asynchronously|Delayed::Job'
+  usage: '\.delay(?:\.|\((?!\s*\d))|handle_asynchronously|Delayed::Job'
   effort: M
   how: Move .delay calls to ActiveJob classes on the solid_queue adapter.
 
@@ -258,7 +258,7 @@
   replacement: Solid Queue, a separate gem, default in new 8.0 apps
   source: https://github.com/rails/solid_queue
   since: "7.1"
-  usage: '\.delay\b|handle_asynchronously|Delayed::Job'
+  usage: '\.delay(?:\.|\((?!\s*\d))|handle_asynchronously|Delayed::Job'
   effort: M
   how: Move .delay calls to ActiveJob classes on the solid_queue adapter.
 
