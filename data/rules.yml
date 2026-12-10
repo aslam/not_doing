@@ -193,7 +193,7 @@
 
 - gem: sidekiq
   kind: alternative
-  replacement: Solid Queue (default from 8.0)
+  replacement: Solid Queue, a separate gem, default in new 8.0 apps
   since: "7.1"
   usage: 'Sidekiq::Worker|Sidekiq::Job|perform_async|perform_in'
   effort: L
@@ -203,14 +203,14 @@
 
 - gem: sidekiq-scheduler
   kind: alternative
-  replacement: Solid Queue recurring tasks (config/recurring.yml)
+  replacement: Solid Queue recurring tasks, a separate gem
   since: "7.1"
   effort: S
   how: Move the schedule into config/recurring.yml. Goes with the Sidekiq move.
 
 - gem: sidekiq-unique-jobs
   kind: alternative
-  replacement: Solid Queue limits_concurrency
+  replacement: Solid Queue limits_concurrency, a separate gem
   since: "7.1"
   usage: 'sidekiq_options.*\b(lock|unique): '
   effort: M
@@ -219,7 +219,7 @@
 
 - gem: delayed_job
   kind: alternative
-  replacement: Solid Queue (default from 8.0)
+  replacement: Solid Queue, a separate gem, default in new 8.0 apps
   since: "7.1"
   usage: '\.delay\b|handle_asynchronously|Delayed::Job'
   effort: M
@@ -227,7 +227,7 @@
 
 - gem: delayed_job_active_record
   kind: alternative
-  replacement: Solid Queue (default from 8.0)
+  replacement: Solid Queue, a separate gem, default in new 8.0 apps
   since: "7.1"
   usage: '\.delay\b|handle_asynchronously|Delayed::Job'
   effort: M
@@ -235,7 +235,7 @@
 
 - gem: resque
   kind: alternative
-  replacement: Solid Queue (default from 8.0)
+  replacement: Solid Queue, a separate gem, default in new 8.0 apps
   since: "7.1"
   usage: 'Resque\.enqueue'
   effort: M
@@ -244,7 +244,7 @@
 
 - gem: whenever
   kind: alternative
-  replacement: Solid Queue recurring tasks (config/recurring.yml)
+  replacement: Solid Queue recurring tasks, a separate gem
   since: "7.1"
   effort: S
   removes: crontab entries managed at deploy
@@ -262,11 +262,11 @@
 
 - gem: devise
   kind: alternative
-  replacement: authentication generator (has_secure_password + sessions)
+  replacement: authentication generator, a starting point you own (has_secure_password + sessions)
   since: "8.0"
   usage: 'devise[ :(]|authenticate_\w+!'
   effort: L
-  how: Run bin/rails generate authentication and move sign-in onto the generated Session model.
+  how: Run bin/rails generate authentication, then build what Devise gave you on top of the generated code.
   caveat: Generator covers password sign-in and reset only. No sign-up, confirmable, lockable or OmniAuth.
 
 # Better-maintained gem
