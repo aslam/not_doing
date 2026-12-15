@@ -21,7 +21,8 @@ module NotDoing
 
   # Returns [rails_version or nil, findings], each finding a rule hash plus "uses", "files" and "locations" ("path:line").
   def scan(root)
-    lockfile = Bundler::LockfileParser.new(File.read(File.join(root, "Gemfile.lock")))
+    # A PATH source (a gem vendored in the app) resolves against Bundler.root, found from the current directory.
+    lockfile = Dir.chdir(root) { Bundler::LockfileParser.new(File.read("Gemfile.lock")) }
     rails = lockfile.specs.find { |s| s.name == "railties" }&.version
     gems = lockfile.dependencies.keys
     sources = Dir.glob(SOURCES, base: root).sort.map { |f| [f, File.read(File.join(root, f), encoding: "UTF-8").scrub] }

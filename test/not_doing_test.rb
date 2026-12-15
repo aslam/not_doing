@@ -182,6 +182,21 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  def test_runs_from_outside_an_app_with_a_path_gem
+    Dir.mktmpdir do |root|
+      Dir.mktmpdir do |elsewhere| # no Gemfile here or above
+        File.write(File.join(root, "Gemfile"), "source \"https://rubygems.org\"\n")
+        File.write(File.join(root, "Gemfile.lock"), "PATH\n  remote: gems/local\n  specs:\n    local (0.1.0)\n\n#{LOCKFILE}  local!\n")
+        out, err, status = Bundler.with_unbundled_env do
+          Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), root, chdir: elsewhere)
+        end
+
+        assert status.success?, err
+        assert_match(/Rails 5\.2\.8/, out)
+      end
+    end
+  end
+
   def test_refuses_an_app_without_rails
     Dir.mktmpdir do |root|
       File.write(File.join(root, "Gemfile.lock"), LOCKFILE.gsub(/^ +railties.*\n/, ""))
