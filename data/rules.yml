@@ -61,7 +61,7 @@
   usage: 'DatabaseCleaner'
   effort: M
   how: Turn on use_transactional_tests / use_transactional_fixtures and delete the cleaner setup.
-  caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes.
+  caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes. Uses outside tests, such as seed resets, need their own replacement.
 
 - gem: database_cleaner-active_record
   kind: alternative
@@ -71,7 +71,7 @@
   usage: 'DatabaseCleaner'
   effort: M
   how: Turn on use_transactional_tests / use_transactional_fixtures and delete the cleaner setup.
-  caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes.
+  caveat: Keep it if tests use multiple databases or need truncation for non-Rails processes. Uses outside tests, such as seed resets, need their own replacement.
 
 - gem: request_store
   kind: drop-in
@@ -109,7 +109,7 @@
   replacement: Active Storage (analysis runs in a job)
   source: https://github.com/jrgifford/delayed_paperclip
   since: "5.2"
-  usage: 'process_in_background'
+  usage: 'process_in_background\s+:'
   effort: S
   how: Goes away with the Paperclip move.
 
@@ -128,7 +128,6 @@
   replacement: encrypted credentials
   source: https://guides.rubyonrails.org/v5.2/security.html
   since: "5.2"
-  usage: 'ENV\[|ENV\.fetch'
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
@@ -138,7 +137,6 @@
   replacement: encrypted credentials
   source: https://guides.rubyonrails.org/v5.2/security.html
   since: "5.2"
-  usage: 'ENV\[|ENV\.fetch'
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.

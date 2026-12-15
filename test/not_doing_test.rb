@@ -53,11 +53,12 @@ class NotDoingTest < Minitest::Test
     Dir.mktmpdir do |root|
       File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
       FileUtils.mkdir_p(File.join(root, "app"))
-      File.write(File.join(root, "app/a.rb"), "RequestStore.store\n" * 7)
+      File.write(File.join(root, "app/a.rb"), "  # RequestStore.store is per request\n" + "RequestStore.store\n" * 6)
 
       report = NotDoing.report(root)
-      assert_match(%r{app/a\.rb:5\n {18}\.\.\. and 2 more lines \(--format markdown lists all\)\n}, report)
-      refute_match(/a\.rb:6/, report)
+      assert_match(/the gem \+ 6 uses in 1 file\n/, report) # the comment isn't a use
+      assert_match(%r{app/a\.rb:6\n {18}\.\.\. and 1 more line \(--format markdown lists all\)\n}, report)
+      refute_match(/a\.rb:[17]\n/, report)
     end
   end
 
@@ -90,8 +91,6 @@ class NotDoingTest < Minitest::Test
     "paperclip" => ["has_attached_file :avatar", "validates_attachment_content_type :avatar, content_type: /image/"],
     "delayed_paperclip" => ["process_in_background :avatar"],
     "carrierwave" => ["mount_uploader :avatar, AvatarUploader", "mount_uploaders :photos, PhotoUploader"],
-    "dotenv" => ['ENV["STRIPE_KEY"]'],
-    "dotenv-rails" => ['ENV["STRIPE_KEY"]', 'ENV.fetch("REDIS_URL")'],
     "redis-rails" => ['config.cache_store = :redis_store, ENV["REDIS_URL"]'],
     "virtus" => ["include Virtus.model"],
     "active_record_replica" => ["ActiveRecordReplica.read_from_primary { order.reload }"],
@@ -133,6 +132,7 @@ class NotDoingTest < Minitest::Test
     "delayed_job" => DELAYED_JOB_MISSES,
     "delayed_job_active_record" => DELAYED_JOB_MISSES,
     "before_validation strip or downcase" => ["before_validation :strip_tags_from_body", "before_validation :set_defaults"],
+    "delayed_paperclip" => ["def perform_cancel(process_in_background = false)", "process_in_background ? Worker.perform_in(1.minute, id) : cancel"],
     "token set from SecureRandom" => ["token = SecureRandom.hex(32)", "self.secret = SecureRandom.hex"],
     "custom health-check route" => ['get "up" => "rails/health#show"', 'get "health_insurance", to: "plans#index"']
   }.freeze
