@@ -182,6 +182,17 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  def test_refuses_an_app_without_rails
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE.gsub(/^ +railties.*\n/, ""))
+      out, err, status = Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), root)
+
+      refute status.success?
+      assert_empty out
+      assert_match(/not-doing reads Rails apps: no railties in .*Gemfile\.lock\./, err)
+    end
+  end
+
   def test_rules_are_complete
     NotDoing::RULES.each do |r|
       assert r.values_at("replacement", "effort", "how").all?, r.inspect
