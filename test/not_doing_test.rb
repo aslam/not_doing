@@ -132,6 +132,7 @@ class NotDoingTest < Minitest::Test
     "delayed_job" => DELAYED_JOB_MISSES,
     "delayed_job_active_record" => DELAYED_JOB_MISSES,
     "before_validation strip or downcase" => ["before_validation :strip_tags_from_body", "before_validation :set_defaults"],
+    "delayed_paperclip" => ["def perform_cancel(process_in_background = false)", "process_in_background ? Worker.perform_in(1.minute, id) : cancel"],
     "token set from SecureRandom" => ["token = SecureRandom.hex(32)", "self.secret = SecureRandom.hex"],
     "custom health-check route" => ['get "up" => "rails/health#show"', 'get "health_insurance", to: "plans#index"']
   }.freeze
