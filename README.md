@@ -74,9 +74,9 @@ Options, your call
 
 The first line counts what nobody will argue with. Findings follow in this order:
 
-1. **Rails already does this.** Rails does the same thing on the version you're on. Remove the gem, no upgrade needed.
+1. **Rails already does this.** Rails ships a replacement on the version you're on, no upgrade needed. Check the caveat before you remove anything: a replacement can differ in the details, such as token format or how nil is handled.
 2. **Dead upstream.** The gem is archived or deprecated by its maintainers, so it has to go either way. The report names what replaces it.
-3. **After upgrading to Rails X.** Rails does the same thing from version X. One group per version, lowest first.
+3. **After upgrading to Rails X.** Rails ships a replacement from version X, with the same check against the caveat. One group per version, lowest first.
 4. **Options, your call.** Rails or another gem offers a trade-off, such as Solid Queue for Sidekiq or the authentication generator for Devise. The caveat says what you'd give up. Whether it fits is your team's decision, and the tool doesn't try to make it.
 
 Each finding has:
