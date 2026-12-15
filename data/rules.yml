@@ -128,7 +128,6 @@
   replacement: encrypted credentials
   source: https://guides.rubyonrails.org/v5.2/security.html
   since: "5.2"
-  usage: 'ENV\[|ENV\.fetch'
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
@@ -138,7 +137,6 @@
   replacement: encrypted credentials
   source: https://guides.rubyonrails.org/v5.2/security.html
   since: "5.2"
-  usage: 'ENV\[|ENV\.fetch'
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.

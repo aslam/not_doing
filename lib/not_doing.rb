@@ -31,7 +31,10 @@ module NotDoing
       uses = 0
       locations = []
       sources.each do |path, src|
+        ruby = path.end_with?(".rb", ".rake") # in HAML and Slim a leading # is markup
         src.each_line.with_index(1) do |line, n|
+          next if ruby && line.lstrip.start_with?("#") # a comment mentioning a gem isn't a use of it
+
           hits = line.scan(usage).size
           next if hits.zero?
 
@@ -109,7 +112,7 @@ module NotDoing
     out << "  #{f["gem"] || f["name"]} → #{f["replacement"]}#{version}"
     fields.each { |label, value| out << "    #{"#{label}:".ljust(14)}#{value}" }
     f["locations"].first(WHERE_LIMIT).each_with_index { |l, i| out << "    #{(i.zero? ? "Where:" : "").ljust(14)}#{l}" }
-    out << "                  ... and #{f["locations"].size - WHERE_LIMIT} more lines (--format markdown lists all)" if f["locations"].size > WHERE_LIMIT
+    out << "                  ... and #{count(f["locations"].size - WHERE_LIMIT, "more line")} (--format markdown lists all)" if f["locations"].size > WHERE_LIMIT
   end
 
   # Every location, so the list can go straight into an issue or to whoever does the removal.
