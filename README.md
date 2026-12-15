@@ -134,6 +134,8 @@ A rule for the app's own code has a `name` instead of a `gem`, and shows up only
 
 A missing gem, or a rule that's wrong for your app, is worth an issue or a pull request.
 
+What's planned is in [ROADMAP.md](ROADMAP.md).
+
 ## Development
 
 ```bash
