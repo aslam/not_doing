@@ -16,5 +16,7 @@ rescue OptionParser::ParseError => e
 end
 
 root = ARGV[0] || "."
-abort parser.to_s unless File.exist?(File.join(root, "Gemfile.lock"))
+lock = File.join(root, "Gemfile.lock")
+abort parser.to_s unless File.exist?(lock)
+abort "not-doing reads Rails apps: no railties in #{lock}." unless File.read(lock).match?(/^    railties \(/)
 puts NotDoing.report(root, format: format)

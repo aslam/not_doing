@@ -52,7 +52,7 @@ module NotDoing
     dead = by_kind.fetch("dead", [])
     options = by_kind.fetch("alternative", [])
 
-    out = ["#{"# " if md}not_doing: #{rails ? "Rails #{rails}" : "Rails version unknown"} at #{File.expand_path(root)}", ""]
+    out = ["#{"# " if md}not_doing: Rails #{rails} at #{File.expand_path(root)}", ""]
     out << headline(rails, now, dead, later, options) << ""
     section(out, rails, "Rails #{rails} already does this, no upgrade needed", now, md)
     section(out, rails, "Dead upstream, has to go either way", dead, md)
@@ -84,7 +84,7 @@ module NotDoing
   end
 
   def needs_upgrade?(finding, rails)
-    finding["since"] && !(rails && rails >= Gem::Version.new(finding["since"]))
+    finding["since"] && rails < Gem::Version.new(finding["since"])
   end
 
   def section(out, rails, title, findings, md)

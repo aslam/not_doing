@@ -16,7 +16,7 @@ gem install not_doing
 not-doing /path/to/your/app
 ```
 
-Run it from the app's root and the path can be left out. It needs the app's `Gemfile.lock`.
+Run it from the app's root and the path can be left out. It reads Rails apps only, and needs the app's `Gemfile.lock`.
 
 | Option | |
 |---|---|
