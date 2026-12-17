@@ -91,6 +91,7 @@ Each finding has:
 ## How it works
 
 - Reads `Gemfile.lock` for the Rails version and the gems the Gemfile lists directly. Gems pulled in by other gems aren't flagged: they aren't the app's choice.
+- Reads the `Gemfile` as text for each gem's groups, so a gem that only matters in some groups (dotenv in development and test) isn't flagged. It isn't evaluated.
 - Also matches a few patterns in the app's own code that Rails now ships, such as a `before_validation` that strips or downcases (`normalizes`).
 - Matches each rule's usage pattern against `.rb`, `.erb`, `.rake`, `.haml` and `.slim` files under `app`, `lib`, `config`, `db`, `spec` and `test`.
 - Never runs the app, never calls the network. Same app, same report.
@@ -130,7 +131,14 @@ A rule for the app's own code has a `name` instead of a `gem`, and shows up only
   how: Declare has_secure_token :token on the model and delete the method that set it.
 ```
 
-`removes` and `caveat` are optional. Quote any value containing `: `. A code rule needs a test line it matches and a near miss it doesn't, in `CODE_HITS` and `CODE_NEAR_MISSES`.
+`removes` and `caveat` are optional, and so are two ways to stay quiet where the advice doesn't apply:
+
+```yaml
+  skip_files_matching: 'rails/health#show'  # regex; a file that matches isn't searched for usage
+  skip_if_only_in: [development, test]      # Gemfile groups; a gem declared only in these isn't flagged
+```
+
+Quote any value containing `: `. A rule with `usage` needs a test line it matches in `HITS`, and a code rule also needs a near miss it doesn't match in `NEAR_MISSES`.
 
 A missing gem, or a rule that's wrong for your app, is worth an issue or a pull request.
 
