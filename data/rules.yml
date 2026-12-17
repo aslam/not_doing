@@ -489,7 +489,7 @@
   skip_files_matching: 'Digest::|\w_digest\s*=|BCrypt::Password\.create' # only a digest is stored, which has_secure_token can't do
   effort: S
   how: Declare has_secure_token :token on the model and delete the method that set it. regenerate_token comes with it.
-  caveat: New tokens are 24-character base58 (the length option needs 7.1), generated on create. Existing tokens keep working.
+  caveat: 'New tokens are 24-character base58 (the length option needs 7.1). Existing tokens keep working. Before 7.1, and on 7.1+ apps still on generate_secure_token_on = :create, the token is set in before_create, after validation, so a presence validation on it fails every create; drop that validation or use on: :initialize (7.1).'
 
 - name: custom health-check route
   kind: alternative
