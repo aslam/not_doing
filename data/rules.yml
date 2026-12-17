@@ -6,6 +6,7 @@
 #   since:   Rails version that ships the replacement. Omit for a gem-to-gem successor.
 #   usage:   regex counted across app source, to size the move.
 #   effort:  S (hours), M (days), L (weeks).
+#   paths:   globs; usage is searched only in files matching one, e.g. config/routes*.rb.
 #   skip_files_matching: regex; a source file that matches it is not searched for usage.
 #   skip_if_only_in:     Gemfile groups; a gem declared only in these is not flagged.
 
@@ -496,6 +497,7 @@
   source: https://api.rubyonrails.org/v7.1/classes/Rails/HealthController.html
   since: "7.1"
   usage: '^\s*(?:get|match)\s*\(?\s*["'']/?(?:health(?:_?check|z)?|ping|alive)["'']'
+  paths: ['config/routes*.rb', 'config/routes/**/*.rb'] # a Grape API's get 'ping' isn't a health check
   skip_files_matching: 'rails/health#show' # /up is already there; the custom route is kept on purpose
   effort: S
   how: Route get "up" => "rails/health#show", point the load balancer at /up, and delete the controller.

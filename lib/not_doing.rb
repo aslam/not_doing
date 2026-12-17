@@ -34,9 +34,11 @@ module NotDoing
       usage = rule["usage"] && Regexp.new(rule["usage"])
       # ponytail: skips the whole file, so a file mixing a flagged and an excused use hides both; per method if that turns up
       skip = rule["skip_files_matching"] && Regexp.new(rule["skip_files_matching"])
+      paths = rule["paths"]
       uses = 0
       locations = []
       sources.each do |path, src|
+        next if paths && paths.none? { |g| File.fnmatch?(g, path, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
         next if skip&.match?(src)
 
         ruby = path.end_with?(".rb", ".rake") # in HAML and Slim a leading # is markup
