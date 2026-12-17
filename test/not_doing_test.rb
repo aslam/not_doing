@@ -165,8 +165,69 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  # Issue #18: the token is virtual and only its digest is stored, which has_secure_token can't do.
+  def test_skips_files_matching_the_rules_excuse
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "app/models"))
+      FileUtils.mkdir_p(File.join(root, "config"))
+      File.write(File.join(root, "app/models/session.rb"), <<~RUBY)
+        class Session < ApplicationRecord
+          attr_accessor :token
+          before_create :generate_token
+
+          def generate_token
+            self.token = SecureRandom.base58(32)
+            self.token_digest = Digest::SHA256.hexdigest(token)
+          end
+        end
+      RUBY
+      File.write(File.join(root, "config/routes.rb"), <<~RUBY)
+        Rails.application.routes.draw do
+          get "up" => "rails/health#show", as: :rails_health_check
+          get "health" => "health#show"
+        end
+      RUBY
+
+      _, findings = NotDoing.scan(root)
+      assert_empty findings.map { |f| f["name"] }.compact
+    end
+  end
+
+  def test_skips_gems_only_in_the_rules_groups
+    gemfile = <<~RUBY
+      gem "railties"
+      group :development, :test do
+        gem "dotenv-rails"
+        if ENV["CI"]
+          gem "debug"
+        end
+      end
+      gem "dotenv", groups: [:development, :test]
+      gem "sidekiq"
+    RUBY
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE.sub("  sidekiq\n", "  sidekiq\n  dotenv\n  dotenv-rails\n"))
+      File.write(File.join(root, "Gemfile"), gemfile)
+      assert_equal %w[development test], NotDoing.gemfile_groups(root)["dotenv-rails"]
+      assert_equal ["default"], NotDoing.gemfile_groups(root)["sidekiq"] # the group block closed at its own end
+      refute_includes NotDoing.scan(root).last.map { |f| f["gem"] }, "dotenv-rails"
+      refute_includes NotDoing.scan(root).last.map { |f| f["gem"] }, "dotenv"
+
+      File.write(File.join(root, "Gemfile"), gemfile + "gem \"dotenv-rails\"\n") # also loaded in production
+      assert_includes NotDoing.scan(root).last.map { |f| f["gem"] }, "dotenv-rails"
+
+      File.delete(File.join(root, "Gemfile")) # no Gemfile: flag as before
+      assert_includes NotDoing.scan(root).last.map { |f| f["gem"] }, "dotenv"
+    end
+  end
+
   def test_headline_says_more_only_after_other_counts
     assert_equal "2 are trade-offs for the team to weigh.", NotDoing.headline(nil, [], [], [], [{}, {}])
+  end
+
+  def test_empty_headline_claims_only_what_was_checked
+    assert_equal "Nothing found. None of the #{NotDoing::RULES.size} rules matched.", NotDoing.headline(nil, [], [], [], [])
   end
 
   def test_runs_inside_an_app_bundled_with_bundler_1
@@ -216,6 +277,8 @@ class NotDoingTest < Minitest::Test
       assert r["usage"], "code rules need usage: #{r["name"]}" if r["name"]
       assert_includes %w[drop-in dead alternative], r["kind"], r["gem"]
       Regexp.new(r["usage"]) if r["usage"]
+      Regexp.new(r["skip_files_matching"]) if r["skip_files_matching"]
+      assert r["skip_if_only_in"].all?(String), r["gem"] if r["skip_if_only_in"]
       Gem::Version.new(r["since"]) if r["since"]
     end
   end

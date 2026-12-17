@@ -6,6 +6,8 @@
 #   since:   Rails version that ships the replacement. Omit for a gem-to-gem successor.
 #   usage:   regex counted across app source, to size the move.
 #   effort:  S (hours), M (days), L (weeks).
+#   skip_files_matching: regex; a source file that matches it is not searched for usage.
+#   skip_if_only_in:     Gemfile groups; a gem declared only in these is not flagged.
 
 # Framework now does it
 
@@ -131,6 +133,7 @@
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
+  skip_if_only_in: [development, test]
 
 - gem: dotenv
   kind: alternative
@@ -140,6 +143,7 @@
   effort: M
   how: Move secrets into config/credentials and read them with Rails.application.credentials.
   caveat: Plain ENV still works for non-secret config. Dotenv stays reasonable for local development.
+  skip_if_only_in: [development, test]
 
 - gem: redis-rails
   kind: drop-in
@@ -481,6 +485,7 @@
   source: https://api.rubyonrails.org/v5.0/classes/ActiveRecord/SecureToken/ClassMethods.html
   since: "5.0"
   usage: '\bself\.\w*token\s*\|?\|?=\s*SecureRandom\.(?:urlsafe_base64|base58|hex|alphanumeric)'
+  skip_files_matching: 'Digest::|\w_digest\s*=|BCrypt::Password\.create' # only a digest is stored, which has_secure_token can't do
   effort: S
   how: Declare has_secure_token :token on the model and delete the method that set it. regenerate_token comes with it.
   caveat: New tokens are 24-character base58 (the length option needs 7.1), generated on create. Existing tokens keep working.
@@ -491,6 +496,7 @@
   source: https://api.rubyonrails.org/v7.1/classes/Rails/HealthController.html
   since: "7.1"
   usage: '^\s*(?:get|match)\s*\(?\s*["'']/?(?:health(?:_?check|z)?|ping|alive)["'']'
+  skip_files_matching: 'rails/health#show' # /up is already there; the custom route is kept on purpose
   effort: S
   how: Route get "up" => "rails/health#show", point the load balancer at /up, and delete the controller.
   caveat: /up only checks that the app boots. Keep custom checks for DB, Redis or queues.
