@@ -6,6 +6,7 @@
 #   since:   Rails version that ships the replacement. Omit for a gem-to-gem successor.
 #   usage:   regex counted across app source, to size the move.
 #   effort:  S (hours), M (days), L (weeks).
+#   paths:   globs; usage is searched only in files matching one, e.g. config/routes*.rb.
 #   skip_files_matching: regex; a source file that matches it is not searched for usage.
 #   skip_if_only_in:     Gemfile groups; a gem declared only in these is not flagged.
 
@@ -477,7 +478,7 @@
   usage: 'before_validation\b.*(?:\b|_)(?:strip|downcase|squish)(?!_tags)'
   effort: S
   how: 'normalizes :email, with: -> { _1.strip.downcase }, then delete the callback.'
-  caveat: Plain Active Model classes get normalizes from Rails 8.1 (ActiveModel::Attributes::Normalization), so keep the callback there before that. Also applies to finder arguments, and skips nil unless apply_to_nil is set.
+  caveat: Matched by the callback's name, so read the method first. One that strips something other than whitespace (null bytes, a prefix) needs its own lambda. Plain Active Model classes get normalizes from Rails 8.1, once they include ActiveModel::Attributes::Normalization; keep the callback there before that. Also applies to finder arguments, and skips nil unless apply_to_nil is set.
 
 - name: token set from SecureRandom
   kind: drop-in
@@ -488,7 +489,7 @@
   skip_files_matching: 'Digest::|\w_digest\s*=|BCrypt::Password\.create' # only a digest is stored, which has_secure_token can't do
   effort: S
   how: Declare has_secure_token :token on the model and delete the method that set it. regenerate_token comes with it.
-  caveat: New tokens are 24-character base58 (the length option needs 7.1), generated on create. Existing tokens keep working.
+  caveat: 'New tokens are 24-character base58 (the length option needs 7.1). Existing tokens keep working. Before 7.1, and on 7.1+ apps still on generate_secure_token_on = :create, the token is set in before_create, after validation, so a presence validation on it fails every create; drop that validation or use on: :initialize (7.1).'
 
 - name: custom health-check route
   kind: alternative
@@ -496,6 +497,7 @@
   source: https://api.rubyonrails.org/v7.1/classes/Rails/HealthController.html
   since: "7.1"
   usage: '^\s*(?:get|match)\s*\(?\s*["'']/?(?:health(?:_?check|z)?|ping|alive)["'']'
+  paths: ['config/routes*.rb', 'config/routes/**/*.rb'] # a Grape API's get 'ping' isn't a health check
   skip_files_matching: 'rails/health#show' # /up is already there; the custom route is kept on purpose
   effort: S
   how: Route get "up" => "rails/health#show", point the load balancer at /up, and delete the controller.

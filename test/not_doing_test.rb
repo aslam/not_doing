@@ -194,6 +194,19 @@ class NotDoingTest < Minitest::Test
     end
   end
 
+  def test_searches_only_the_rules_paths
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "Gemfile.lock"), LOCKFILE)
+      FileUtils.mkdir_p(File.join(root, "lib/api"))
+      FileUtils.mkdir_p(File.join(root, "config/routes"))
+      File.write(File.join(root, "lib/api/conan.rb"), "get 'ping' do\n  header 'X-Conan', 'x'\nend\n") # GitLab's package API
+      File.write(File.join(root, "config/routes/admin.rb"), "get 'healthz' => 'status#ok'\n")
+
+      _, findings = NotDoing.scan(root)
+      assert_equal ["config/routes/admin.rb:1"], findings.find { |f| f["name"] == "custom health-check route" }["locations"]
+    end
+  end
+
   def test_skips_gems_only_in_the_rules_groups
     gemfile = <<~RUBY
       gem "railties"
@@ -279,6 +292,7 @@ class NotDoingTest < Minitest::Test
       Regexp.new(r["usage"]) if r["usage"]
       Regexp.new(r["skip_files_matching"]) if r["skip_files_matching"]
       assert r["skip_if_only_in"].all?(String), r["gem"] if r["skip_if_only_in"]
+      assert r["paths"].all?(String), r["name"] if r["paths"]
       Gem::Version.new(r["since"]) if r["since"]
     end
   end

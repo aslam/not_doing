@@ -131,9 +131,10 @@ A rule for the app's own code has a `name` instead of a `gem`, and shows up only
   how: Declare has_secure_token :token on the model and delete the method that set it.
 ```
 
-`removes` and `caveat` are optional, and so are two ways to stay quiet where the advice doesn't apply:
+`removes` and `caveat` are optional, and so are three ways to stay quiet where the advice doesn't apply:
 
 ```yaml
+  paths: ['config/routes*.rb']              # globs; usage is searched only in matching files
   skip_files_matching: 'rails/health#show'  # regex; a file that matches isn't searched for usage
   skip_if_only_in: [development, test]      # Gemfile groups; a gem declared only in these isn't flagged
 ```
