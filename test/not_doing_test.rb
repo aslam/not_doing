@@ -69,7 +69,7 @@ class StillDoingTest < Minitest::Test
       File.write(File.join(root, "app/a.rb"), "RequestStore.store\n" * 7)
 
       md = StillDoing.report(root, format: "markdown")
-      assert_match(/\A# not_doing: Rails 5\.2\.8/, md)
+      assert_match(/\A# still_doing: Rails 5\.2\.8/, md)
       assert_match(/## Rails 5\.2\.8 already does this.*### request_store → .*\n\n- \*\*You maintain:\*\* the gem \+ 7 uses in 1 file\n/m, md)
       assert_match(/## Dead upstream.*## After upgrading to Rails 7\.0.*## Options, your call/m, md)
       assert_includes md, "- **Where:**\n  - `app/a.rb:1`\n"

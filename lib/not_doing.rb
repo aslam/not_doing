@@ -90,7 +90,7 @@ module StillDoing
     dead = by_kind.fetch("dead", [])
     options = by_kind.fetch("alternative", [])
 
-    out = ["#{"# " if md}not_doing: Rails #{rails} at #{File.expand_path(root)}", ""]
+    out = ["#{"# " if md}still_doing: Rails #{rails} at #{File.expand_path(root)}", ""]
     out << headline(rails, now, dead, later, options) << ""
     section(out, rails, "Rails #{rails} already does this, no upgrade needed", now, md)
     section(out, rails, "Dead upstream, has to go either way", dead, md)
