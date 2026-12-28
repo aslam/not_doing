@@ -3,7 +3,7 @@
 require "minitest/autorun"
 require "open3"
 require "tmpdir"
-require_relative "../lib/not_doing"
+require_relative "../lib/still_doing"
 
 class StillDoingTest < Minitest::Test
   LOCKFILE = <<~LOCK

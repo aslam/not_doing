@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "optparse"
-require_relative "../lib/not_doing"
+require_relative "../lib/still_doing"
 
 format = "text"
 parser = OptionParser.new do |o|
