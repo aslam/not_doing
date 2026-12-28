@@ -3,6 +3,8 @@
 > "Look at all the things I'm not doing."
 > DHH, building a blog in 15 minutes, 2005
 
+This is what your app is still doing.
+
 Rails keeps taking on work that apps used to do themselves. Old apps rarely notice, because the code they wrote still works.
 
 `still_doing` reads a Rails app and lists what it still maintains that Rails, or a better-maintained gem, now does for it. For each one it says what replaces it, which Rails version shipped that, where your code touches it, the effort to move, and what the replacement doesn't cover.
@@ -15,6 +17,8 @@ It is the other half of [rails-preflight](https://github.com/aslam/rails-preflig
 gem install still_doing
 still-doing /path/to/your/app
 ```
+
+This gem was called `not_doing` up to 0.1.2. If you have that one, `gem uninstall not_doing` and install `still_doing`; the options are the same.
 
 Run it from the app's root and the path can be left out. It reads Rails apps only, and needs the app's `Gemfile.lock`.
 
