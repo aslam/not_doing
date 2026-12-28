@@ -1,6 +1,6 @@
 # Roadmap
 
-What's planned, roughly in order. not_doing stays read-only, static and offline: it reads the app's `Gemfile.lock` and source, and never changes or runs the app.
+What's planned, roughly in order. still_doing stays read-only, static and offline: it reads the app's `Gemfile.lock` and source, and never changes or runs the app.
 
 ## Planned
 
@@ -17,4 +17,4 @@ What's planned, roughly in order. not_doing stays read-only, static and offline:
 - Calling rubygems.org or any other network service
 - Time estimates
 
-Ideas and requests are welcome in [issues](https://github.com/aslam/not_doing/issues).
+Ideas and requests are welcome in [issues](https://github.com/aslam/still_doing/issues).

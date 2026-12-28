@@ -1,20 +1,24 @@
-# not_doing
+# still_doing
 
 > "Look at all the things I'm not doing."
 > DHH, building a blog in 15 minutes, 2005
 
+This is what your app is still doing.
+
 Rails keeps taking on work that apps used to do themselves. Old apps rarely notice, because the code they wrote still works.
 
-`not_doing` reads a Rails app and lists what it still maintains that Rails, or a better-maintained gem, now does for it. For each one it says what replaces it, which Rails version shipped that, where your code touches it, the effort to move, and what the replacement doesn't cover.
+`still_doing` reads a Rails app and lists what it still maintains that Rails, or a better-maintained gem, now does for it. For each one it says what replaces it, which Rails version shipped that, where your code touches it, the effort to move, and what the replacement doesn't cover.
 
-It is the other half of [rails-preflight](https://github.com/aslam/rails-preflight): preflight tells you what an upgrade will cost, `not_doing` tells you what you get to stop owning.
+It is the other half of [rails-preflight](https://github.com/aslam/rails-preflight): preflight tells you what an upgrade will cost, `still_doing` tells you what you get to stop owning.
 
 ## Usage
 
 ```bash
-gem install not_doing
-not-doing /path/to/your/app
+gem install still_doing
+still-doing /path/to/your/app
 ```
+
+This gem was called `not_doing` up to 0.1.2. If you have that one, `gem uninstall not_doing` and install `still_doing`; the options are the same.
 
 Run it from the app's root and the path can be left out. It reads Rails apps only, and needs the app's `Gemfile.lock`.
 
@@ -25,7 +29,7 @@ Run it from the app's root and the path can be left out. It reads Rails apps onl
 | `--help` | Usage. |
 
 ```bash
-not-doing --format markdown > not_doing.md
+still-doing --format markdown > still_doing.md
 ```
 
 ## Sample report
@@ -33,7 +37,7 @@ not-doing --format markdown > not_doing.md
 A small example app on Rails 6.1:
 
 ```
-not_doing: Rails 6.1.7 at ~/code/shop
+still_doing: Rails 6.1.7 at ~/code/shop
 
 Rails 6.1.7 already replaces 1 gem here. 1 gem is dead upstream. An upgrade replaces 1 more gem. 1 more is a trade-off for the team to weigh.
 
@@ -149,7 +153,7 @@ What's planned is in [ROADMAP.md](ROADMAP.md).
 
 ```bash
 bundle install
-ruby -Ilib test/not_doing_test.rb
+ruby -Ilib test/still_doing_test.rb
 ```
 
 ## License

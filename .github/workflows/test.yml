@@ -21,4 +21,4 @@ jobs:
       # Lets the Bundler 1.x test reproduce the crash it guards against (Ruby 3.2+).
       - run: gem install bundler -v 1.17.3
       - run: bundle install
-      - run: bundle exec ruby -Ilib test/not_doing_test.rb
+      - run: bundle exec ruby -Ilib test/still_doing_test.rb

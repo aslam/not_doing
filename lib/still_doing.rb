@@ -11,8 +11,8 @@ require "bundler"
 require "yaml"
 
 # Lists what a Rails app still maintains that Rails, or a better-maintained gem, now does for it.
-module NotDoing
-  VERSION = "0.1.2"
+module StillDoing
+  VERSION = "0.2.0"
   RULES = YAML.safe_load(File.read(File.expand_path("../data/rules.yml", __dir__)))
   WHERE_LIMIT = 5 # locations shown per finding in the text report
   SOURCES = "{app,lib,config,db,spec,test}/**/*.{rb,erb,rake,haml,slim}"
@@ -90,7 +90,7 @@ module NotDoing
     dead = by_kind.fetch("dead", [])
     options = by_kind.fetch("alternative", [])
 
-    out = ["#{"# " if md}not_doing: Rails #{rails} at #{File.expand_path(root)}", ""]
+    out = ["#{"# " if md}still_doing: Rails #{rails} at #{File.expand_path(root)}", ""]
     out << headline(rails, now, dead, later, options) << ""
     section(out, rails, "Rails #{rails} already does this, no upgrade needed", now, md)
     section(out, rails, "Dead upstream, has to go either way", dead, md)
