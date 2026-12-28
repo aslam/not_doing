@@ -248,7 +248,7 @@ class StillDoingTest < Minitest::Test
       File.write(File.join(root, "Gemfile"), "source \"https://rubygems.org\"\n")
       File.write(File.join(root, "Gemfile.lock"), "#{LOCKFILE}\nBUNDLED WITH\n   1.17.3\n")
       out, err, status = Bundler.with_unbundled_env do # as if run outside bundle exec
-        Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), chdir: root)
+        Open3.capture3(RbConfig.ruby, File.expand_path("../exe/still-doing", __dir__), chdir: root)
       end
 
       assert status.success?, err
@@ -262,7 +262,7 @@ class StillDoingTest < Minitest::Test
         File.write(File.join(root, "Gemfile"), "source \"https://rubygems.org\"\n")
         File.write(File.join(root, "Gemfile.lock"), "PATH\n  remote: gems/local\n  specs:\n    local (0.1.0)\n\n#{LOCKFILE}  local!\n")
         out, err, status = Bundler.with_unbundled_env do
-          Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), root, chdir: elsewhere)
+          Open3.capture3(RbConfig.ruby, File.expand_path("../exe/still-doing", __dir__), root, chdir: elsewhere)
         end
 
         assert status.success?, err
@@ -274,11 +274,11 @@ class StillDoingTest < Minitest::Test
   def test_refuses_an_app_without_rails
     Dir.mktmpdir do |root|
       File.write(File.join(root, "Gemfile.lock"), LOCKFILE.gsub(/^ +railties.*\n/, ""))
-      out, err, status = Open3.capture3(RbConfig.ruby, File.expand_path("../exe/not-doing", __dir__), root)
+      out, err, status = Open3.capture3(RbConfig.ruby, File.expand_path("../exe/still-doing", __dir__), root)
 
       refute status.success?
       assert_empty out
-      assert_match(/not-doing reads Rails apps: no railties in .*Gemfile\.lock\./, err)
+      assert_match(/still-doing reads Rails apps: no railties in .*Gemfile\.lock\./, err)
     end
   end
 

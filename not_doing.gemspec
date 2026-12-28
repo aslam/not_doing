@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*", "data/**/*", "exe/*", "README.md", "LICENSE.txt"]
   spec.bindir = "exe"
-  spec.executables = ["not-doing"]
+  spec.executables = ["still-doing"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "bundler", ">= 2"

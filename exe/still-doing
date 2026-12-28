@@ -6,7 +6,7 @@ require_relative "../lib/not_doing"
 
 format = "text"
 parser = OptionParser.new do |o|
-  o.banner = "usage: not-doing [--format text|markdown] [path/to/rails/app]  (needs a Gemfile.lock)"
+  o.banner = "usage: still-doing [--format text|markdown] [path/to/rails/app]  (needs a Gemfile.lock)"
   o.on("--format FORMAT", %w[text markdown], "text (default) or markdown, which lists every location") { |f| format = f }
 end
 begin
@@ -18,5 +18,5 @@ end
 root = ARGV[0] || "."
 lock = File.join(root, "Gemfile.lock")
 abort parser.to_s unless File.exist?(lock)
-abort "not-doing reads Rails apps: no railties in #{lock}." unless File.read(lock).match?(/^    railties \(/)
+abort "still-doing reads Rails apps: no railties in #{lock}." unless File.read(lock).match?(/^    railties \(/)
 puts StillDoing.report(root, format: format)
