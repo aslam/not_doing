@@ -19,4 +19,4 @@ root = ARGV[0] || "."
 lock = File.join(root, "Gemfile.lock")
 abort parser.to_s unless File.exist?(lock)
 abort "not-doing reads Rails apps: no railties in #{lock}." unless File.read(lock).match?(/^    railties \(/)
-puts NotDoing.report(root, format: format)
+puts StillDoing.report(root, format: format)

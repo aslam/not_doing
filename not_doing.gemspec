@@ -4,7 +4,7 @@ require_relative "lib/not_doing"
 
 Gem::Specification.new do |spec|
   spec.name = "not_doing"
-  spec.version = NotDoing::VERSION
+  spec.version = StillDoing::VERSION
   spec.authors = ["Syed Aslam"]
   spec.email = ["aslam.maqsood@gmail.com"]
 

@@ -11,7 +11,7 @@ require "bundler"
 require "yaml"
 
 # Lists what a Rails app still maintains that Rails, or a better-maintained gem, now does for it.
-module NotDoing
+module StillDoing
   VERSION = "0.1.2"
   RULES = YAML.safe_load(File.read(File.expand_path("../data/rules.yml", __dir__)))
   WHERE_LIMIT = 5 # locations shown per finding in the text report
